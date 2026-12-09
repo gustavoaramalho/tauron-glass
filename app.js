@@ -11,7 +11,7 @@ const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
 function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
-function section(target){for(const name of ['catalog','editor','import-panel','review-panel','history-panel','service','service-result'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
+function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
@@ -72,7 +72,7 @@ async function openHistory(m){clear('data-error');el('history-list').replaceChil
 if(err){error('data-error','Histórico indisponível: '+err.message);return;}
 el('history-list').append(node('h3',m.fabricante+' '+m.modelo));if(!data?.length)el('history-list').append(node('p','Sem alterações registradas após a implantação deste controle.','muted'));for(const x of data||[]){const card=node('div','','history-card');const time=new Date(x.registrado_em).toLocaleString('pt-BR');card.append(node('strong',(x.acao==='CRIAR'?'Cadastro':'Edição')+' · '+time));const before=x.antes||{},after=x.depois||{};const changed=Object.keys(after).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).filter(k=>!['alterado_em','versao_registro'].includes(k));card.append(node('p','Campos: '+(changed.join(', ')||'nenhum'),'muted'));el('history-list').append(card);}section('history-panel');}
 async function updateSession(){const {data,error:err}=await db.auth.getSession();if(err)error('login-error',err.message);const logged=!!data?.session;show('signin',!logged);show('workspace',logged);show('logout',logged);if(!logged){state.admin=false;return;}
-const {data:profile,error:pErr}=await db.from('meu_perfil_tauron_app').select('perfil,ativo').maybeSingle();state.admin=!pErr&&profile?.ativo===true&&profile?.perfil==='administrador';setActions();if(!pErr&&!profile)error('data-error','Conta autenticada, mas ainda não autorizada para acessar o catálogo.');await loadCatalog();section('catalog');}
+const {data:profile,error:pErr}=await db.from('meu_perfil_tauron_app').select('perfil,ativo').maybeSingle();state.admin=!pErr&&profile?.ativo===true&&profile?.perfil==='administrador';setActions();if(!pErr&&!profile)error('data-error','Conta autenticada, mas ainda não autorizada para acessar o catálogo.');await loadCatalog();section('home');}
 el('login-form').addEventListener('submit',async e=>{e.preventDefault();clear('login-error');el('login-submit').disabled=true;const {error:err}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('login-submit').disabled=false;el('password').value='';if(err){error('login-error','Falha no login: '+err.message);return;}await updateSession();});
 el('logout').addEventListener('click',async()=>{await db.auth.signOut();state.models=[];state.admin=false;await updateSession();});
 el('refresh').addEventListener('click',async()=>{if(await loadCatalog())section('catalog');});
@@ -174,4 +174,66 @@ for(const radio of document.querySelectorAll('input[name=service-consent]'))radi
 el('service-prev').addEventListener('click',()=>intakeStep(intake.step-1));
 el('service-next').addEventListener('click',intakeNext);
 el('service-save').addEventListener('click',intakeSave);
-el('service-result-home').addEventListener('click',()=>section('catalog'));
+el('service-result-home').addEventListener('click',()=>section('home'));
+el('home-service').addEventListener('click',intakeStart);
+el('home-catalog').addEventListener('click',()=>section('catalog'));
+el('home-history').addEventListener('click',loadServiceHistory);
+el('catalog-home').addEventListener('click',()=>section('home'));
+el('history-home').addEventListener('click',()=>section('home'));
+el('history-refresh').addEventListener('click',loadServiceHistory);
+
+
+
+/* Historico: cancelamento logico, sem apagar certificados ou reutilizar numeros */
+const serviceHistoryState={entries:[],selected:null,saving:false};
+const hNode=(tag,text,cls)=>node(tag,text,cls);
+async function loadServiceHistory(){
+  if(!state.admin){error('data-error','Somente administrador pode consultar historico.');return;}
+  clear('history-message');show('cancel-box',false);section('service-history');
+  const container=el('service-history-list');container.replaceChildren();
+  container.append(hNode('p','Consultando atendimentos no Supabase…','muted'));
+  const {data,error:err}=await db.from('historico_atendimentos_tauron').select('*').order('criado_em',{ascending:false}).limit(150);
+  if(err){error('history-message','Não foi possível consultar o histórico: '+err.message);container.replaceChildren();return;}
+  serviceHistoryState.entries=data||[];
+  const {data:ind,error:ierr}=await db.from('indicadores_atendimentos_tauron').select('*').maybeSingle();
+  const summary=el('history-summary');summary.replaceChildren();
+  if(ierr){summary.append(hNode('span','Indicadores temporariamente indisponíveis','muted'));}
+  else if(ind){summary.append(hNode('strong',String(ind.atendimentos_ativos)+' ativos'));
+    summary.append(hNode('span',String(ind.atendimentos_cancelados)+' cancelados · Faturamento válido: '+money(ind.faturamento_ativo||0),'muted'));}
+  container.replaceChildren();
+  if(!serviceHistoryState.entries.length){container.append(hNode('p','Nenhum atendimento encontrado.','muted'));return;}
+  for(const item of serviceHistoryState.entries){
+    const card=hNode('div','','history-service-card');
+    const top=hNode('div','','history-line');top.append(hNode('strong',item.certificado_numero||'Sem número'),hNode('span',item.situacao==='CANCELADO'?'Cancelado':'Ativo',item.situacao==='CANCELADO'?'cancelled-label':'active-label'));card.append(top);
+    card.append(hNode('p',item.fabricante+' '+item.modelo+' · '+item.pacote,'gold'));
+    card.append(hNode('p',item.cliente_nome+' · '+item.data_aplicacao,'muted'));
+    card.append(hNode('p','Valor: '+money(item.valor_cobrado),'muted'));
+    if(item.situacao==='CANCELADO'){
+      card.append(hNode('p','Motivo: '+(item.motivo_cancelamento||'Não informado'),'muted'));
+    }else{
+      const btn=hNode('button','Cancelar atendimento','danger-btn');
+      btn.type='button';btn.addEventListener('click',()=>openCancellation(item));card.append(btn);
+    }
+    container.append(card);
+  }
+}
+function openCancellation(item){
+  serviceHistoryState.selected=item;el('cancel-target').textContent=item.certificado_numero+' — '+item.cliente_nome+' — '+item.fabricante+' '+item.modelo;
+  el('cancel-reason').value='';el('cancel-confirm').checked=false;clear('history-message');
+  show('cancel-box',true);el('cancel-box').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function cancelSelected(){
+  if(serviceHistoryState.saving||!serviceHistoryState.selected)return;
+  const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
+  if(reason.length<10){error('history-message','Informe um motivo com pelo menos 10 caracteres.');return;}
+  if(!el('cancel-confirm').checked){error('history-message','Confirme que deseja cancelar o atendimento.');return;}
+  if(!window.confirm('Cancelar '+(item.certificado_numero||'este atendimento')+'? O número do certificado será preservado e o registro deixará de contar nos indicadores.'))return;
+  serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');
+  const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
+  serviceHistoryState.saving=false;el('cancel-submit').disabled=false;
+  if(err){error('history-message','Supabase recusou o cancelamento: '+err.message);return;}
+  serviceHistoryState.selected=null;
+  await loadServiceHistory();
+}
+el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;show('cancel-box',false)});
+el('cancel-submit').addEventListener('click',cancelSelected);
