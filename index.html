@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
 <meta name="description" content="App Tauron Glass — gestão de aparelhos">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=04">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=05">
 <title>Tauron Glass | Gestão de aparelhos</title>
 </head><body>
 <header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
@@ -14,11 +14,20 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.4.1</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.5</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
+<section id="home" class="panel">
+<h2>Menu principal</h2><p class="muted">Selecione o módulo para gerenciar a Tauron Glass.</p>
+<div class="home-grid">
+<button id="home-service" class="gold-button" type="button">+ Novo atendimento</button>
+<button id="home-catalog" class="outline" type="button">Aparelhos e preços</button>
+<button id="home-history" class="outline" type="button">Histórico de atendimentos</button>
+<button class="outline" type="button" disabled>Certificados — próxima etapa</button>
+</div>
+</section>
+<section id="catalog" class="hidden"><button id="catalog-home" class="outline" type="button">← Menu principal</button>
 <div id="admin-actions" class="admin-actions hidden"><button id="new-service" class="gold-button" type="button">+ Novo atendimento</button><button id="new-model" class="outline" type="button">+ Cadastrar aparelho</button></div>
-<section id="catalog">
 <div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Pesquisar marca ou modelo" placeholder="Pesquisar marca ou modelo"></div>
 <div id="filters" class="filters" role="group" aria-label="Filtrar fabricante"><button type="button" data-brand="Todas" class="active">Todas</button><button type="button" data-brand="Apple">Apple</button><button type="button" data-brand="Motorola">Motorola</button><button type="button" data-brand="Samsung">Samsung</button></div>
 <div id="model-list" class="model-list"></div><section id="details" class="details hidden" aria-live="polite"></section>
@@ -56,6 +65,21 @@
 <section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
 <p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
 <section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
+<section id="service-history" class="panel hidden">
+<button id="history-home" class="outline" type="button">← Menu principal</button><h2>Histórico de atendimentos</h2>
+<p class="muted">Consulte atendimentos ativos e cancelados. O cancelamento retira a venda dos indicadores, mas preserva o certificado, o número e a justificativa para auditoria.</p>
+<button id="history-refresh" type="button" class="outline">Atualizar histórico</button>
+<div id="history-message" class="message error hidden" role="alert"></div>
+<div id="history-summary" class="statline"></div>
+<div id="service-history-list" class="history-services"></div>
+<div id="cancel-box" class="details hidden">
+<h3>Cancelar atendimento</h3><p id="cancel-target"></p>
+<label>Motivo obrigatório (mínimo de 10 caracteres)<textarea id="cancel-reason" rows="3" maxlength="500" placeholder="Ex.: Registro fictício de demonstração"></textarea></label>
+<p class="muted">O certificado será identificado como cancelado, e seu número não poderá ser reutilizado. Não haverá exclusão física.</p>
+<label class="confirm"><input id="cancel-confirm" type="checkbox"> Confirmo que este atendimento deve ser cancelado e retirado dos indicadores.</label>
+<div class="admin-actions"><button id="cancel-abort" class="outline" type="button">Voltar</button><button id="cancel-submit" class="danger-btn" type="button">Confirmar cancelamento</button></div>
+</div>
+</section>
 <section id="service" class="panel hidden">
 <div class="service-header"><button id="service-back-catalog" class="outline" type="button">← Catálogo</button><p class="eyebrow">ATENDIMENTO DE HOMOLOGAÇÃO</p><h2>Novo atendimento</h2><p class="muted">O certificado só será registrado após a confirmação final do serviço. Utilize dados fictícios nos testes.</p></div>
 <div id="service-steps" class="stepper"></div>
@@ -81,9 +105,9 @@
 <p class="muted">Após salvar, a numeração é definitiva no ambiente de homologação. O PDF oficial será integrado na etapa de certificados.</p></section>
 <div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
 </section>
-<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">O número foi persistido no Supabase. A emissão do PDF em fundo marfim será implementada na próxima etapa, sem gerar um novo número.</p><button id="service-result-home" class="gold-button" type="button">Voltar ao catálogo</button></section>
+<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">O número foi persistido no Supabase. A emissão do PDF em fundo marfim será implementada na próxima etapa, sem gerar um novo número.</p><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.4.1 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script type="module" src="./app.js?v=07"></script>
+<footer>TAURON GLASS · V0.5 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script type="module" src="./app.js?v=08"></script>
 </body></html>
