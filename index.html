@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
 <meta name="description" content="App Tauron Glass — gestão de aparelhos">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=03">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=04">
 <title>Tauron Glass | Gestão de aparelhos</title>
 </head><body>
 <header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
@@ -14,10 +14,10 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.3</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.4</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
-<div id="admin-actions" class="admin-actions hidden"><button id="new-model" class="gold-button" type="button">+ Cadastrar aparelho</button></div>
+<div id="admin-actions" class="admin-actions hidden"><button id="new-service" class="gold-button" type="button">+ Novo atendimento</button><button id="new-model" class="outline" type="button">+ Cadastrar aparelho</button></div>
 <section id="catalog">
 <div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Pesquisar marca ou modelo" placeholder="Pesquisar marca ou modelo"></div>
 <div id="filters" class="filters" role="group" aria-label="Filtrar fabricante"><button type="button" data-brand="Todas" class="active">Todas</button><button type="button" data-brand="Apple">Apple</button><button type="button" data-brand="Motorola">Motorola</button><button type="button" data-brand="Samsung">Samsung</button></div>
@@ -56,8 +56,35 @@
 <section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
 <p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
 <section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
+<section id="service" class="panel hidden">
+<div class="service-header"><button id="service-back-catalog" class="outline" type="button">← Catálogo</button><p class="eyebrow">ATENDIMENTO DE HOMOLOGAÇÃO</p><h2>Novo atendimento</h2><p class="muted">O certificado só será registrado após a confirmação final do serviço. Utilize dados fictícios nos testes.</p></div>
+<div id="service-steps" class="stepper"></div>
+<div id="service-error" class="message error hidden" role="alert"></div>
+<section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-models" class="service-models"></div></section>
+<section id="service-step-2" class="service-step hidden"><h3>2. Escolher pacote</h3><p id="service-model-selected" class="muted"></p><div id="service-packages" class="service-packages"></div></section>
+<section id="service-step-3" class="service-step hidden"><h3>3. Negociação e compatibilidade</h3><p id="service-package-selected" class="muted"></p><div class="form-grid"><label>Preço de tabela (R$)<input id="service-table-price" disabled></label><label>Valor final negociado (R$)<input id="service-final-price" inputmode="decimal"></label><label>Desconto (R$)<input id="service-discount-amount" inputmode="decimal"></label><label>Desconto (%)<input id="service-discount-pct" inputmode="decimal"></label></div>
+<label class="confirm"><input id="service-discount-approved" type="checkbox"> Confirmo que o desconto foi autorizado pelo operador.</label>
+<div id="service-compat-warning" class="hidden"><p class="message warning">A compatibilidade de pelo menos uma superfície está pendente. Confirme tecnicamente antes de prosseguir.</p><label class="confirm"><input id="service-compat-approved" type="checkbox"> Confirmei a compatibilidade das superfícies deste pacote.</label></div>
+<p id="service-cost-estimate" class="muted"></p></section>
+<section id="service-step-4" class="service-step hidden"><h3>4. Cliente e identificação</h3><form id="service-client-form" onsubmit="return false;">
+<div class="form-grid"><label>Nome completo<input id="service-customer" autocomplete="off" maxlength="180" required></label><label>Telefone<input id="service-phone" type="tel" placeholder="(66) 90000-0000" maxlength="24" required></label>
+<label>Identificador do aparelho<select id="service-id-type"><option value="">Não informado</option><option value="IMEI">IMEI</option><option value="SERIAL">Número de série</option></select></label>
+<label id="service-identifier-row" class="hidden">Número informado<input id="service-id-value" maxlength="100"></label></div>
+<label id="service-verify-row" class="confirm hidden"><input id="service-id-verified" type="checkbox"> Conferi fisicamente o identificador informado.</label>
+<div class="form-grid"><label>Cor<input id="service-color" maxlength="100" placeholder="Opcional"></label><label>Características particulares<input id="service-characteristics" maxlength="500" placeholder="Opcional"></label></div>
+<p><strong>Autoriza contato de pós-venda pelo WhatsApp?</strong></p>
+<div class="consent-row"><label><input type="radio" name="service-consent" value="true"> Sim, autoriza</label><label><input type="radio" name="service-consent" value="false"> Não autoriza</label></div>
+<label id="service-origin-row" class="hidden">Origem da autorização<select id="service-consent-origin"><option value="presencial">Atendimento presencial</option><option value="whatsapp">WhatsApp</option><option value="telefone">Telefone</option><option value="outro">Outro</option></select></label>
+</form></section>
+<section id="service-step-5" class="service-step hidden"><h3>5. Conferência e conclusão</h3><label>Data de aplicação<input id="service-date" type="date" required></label><label>Observações do atendimento<textarea id="service-notes" rows="2" maxlength="500"></textarea></label><div id="service-review" class="service-review"></div>
+<label class="confirm"><input id="service-executed" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente.</label>
+<label class="confirm"><input id="service-final-confirm" type="checkbox"> Revisei os dados e autorizo registrar o atendimento, gerar o certificado e atualizar o histórico de homologação.</label>
+<p class="muted">Após salvar, a numeração é definitiva no ambiente de homologação. O PDF oficial será integrado na etapa de certificados.</p></section>
+<div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
+</section>
+<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">O número foi persistido no Supabase. A emissão do PDF em fundo marfim será implementada na próxima etapa, sem gerar um novo número.</p><button id="service-result-home" class="gold-button" type="button">Voltar ao catálogo</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.3 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script type="module" src="./app.js?v=05"></script>
+<footer>TAURON GLASS · V0.4 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script type="module" src="./app.js?v=06"></script>
 </body></html>
