@@ -11,7 +11,7 @@ const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
 function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
-function section(target){for(const name of ['catalog','editor','import-panel','review-panel','history-panel'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
+function section(target){for(const name of ['catalog','editor','import-panel','review-panel','history-panel','service','service-result'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
@@ -89,3 +89,89 @@ el('review-back').addEventListener('click',()=>section(state.back));
 el('confirm-save').addEventListener('change',e=>{el('save-model').disabled=!e.target.checked||state.loading;});
 el('save-model').addEventListener('click',save);
 updateSession().catch(e=>error('login-error',String(e?.message||e)));
+
+
+
+/* V0.4 — Atendimento de homologação: confirmação explícita e gravação atômica */
+const intake={step:1,model:null,package:null,table:0,final:0,cost:null,saving:false};
+const serviceElements={};
+function currencyField(n){return Number(n).toFixed(2);}
+function nvalue(raw){const v=String(raw??'').trim().replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(v))return NaN;return Number(v);}
+function intakeError(msg){error('service-error',msg);el('service-error').scrollIntoView({block:'nearest'});}
+function clearIntakeError(){clear('service-error');}
+function selectedPackage(){return packages.find(p=>p[0]===intake.package);}
+function packageCost(m,p){if(!m||!p)return null;let sum=0;for(const surf of p[2]){const field={comp_frente:'area_frente',comp_traseira:'area_traseira',comp_cameras:'area_cameras'}[surf];const n=m[field]===null||m[field]===undefined?NaN:Number(m[field]);if(!Number.isFinite(n)||n<0)return null;sum+=n;}return Math.round((sum*15/197.1546+Number.EPSILON)*100)/100;}
+function intakeStart(){if(!state.admin){error('data-error','Somente administradores podem registrar atendimentos.');return;}
+for(const id of ['service-search','service-final-price','service-discount-amount','service-discount-pct','service-customer','service-phone','service-id-value','service-color','service-characteristics','service-notes'])el(id).value='';
+for(const id of ['service-discount-approved','service-compat-approved','service-id-verified','service-executed','service-final-confirm'])el(id).checked=false;
+el('service-id-type').value='';for(const r of document.querySelectorAll('input[name=service-consent]'))r.checked=false;
+el('service-consent-origin').value='presencial';el('service-date').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
+intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;
+show('service-identifier-row',false);show('service-verify-row',false);show('service-origin-row',false);clearIntakeError();intakeSearch();intakeStep(1);}
+function intakeSearch(){const box=el('service-models');box.replaceChildren();const q=norm(el('service-search').value);const matching=state.models.filter(m=>norm(m.fabricante+' '+m.modelo).includes(q));for(const m of matching){const b=node('button',m.fabricante+' '+m.modelo,'service-option');b.type='button';b.addEventListener('click',()=>{intake.model=m;intake.package=null;intakeStep(2);});box.append(b);}
+if(matching.length===0)box.append(node('p','Modelo não encontrado. Cadastre-o no módulo Aparelhos antes de iniciar o atendimento.','muted'));}
+function intakePackages(){const box=el('service-packages');box.replaceChildren();el('service-model-selected').textContent=intake.model.fabricante+' '+intake.model.modelo;for(const p of packages){const blocked=p[2].some(k=>intake.model[k]===false);const price=intake.model.precos?.[p[0]];const noPrice=price===null||price===undefined;
+const b=node('button','','service-option');b.type='button';b.disabled=blocked||noPrice;
+const desc=blocked?'Bloqueado por incompatibilidade':noPrice?'Preço não informado':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação técnica':'Compatível';
+b.append(node('strong',p[0]+' — '+p[1]),node('span',blocked?'Bloqueado'+(noPrice?'':' (teórico: '+money(price)+')'):noPrice?'Indisponível':money(price),'gold'),node('small',desc,'muted'));
+b.addEventListener('click',()=>{intake.package=p[0];intake.table=Number(price);intake.final=Number(price);intake.cost=packageCost(intake.model,p);el('service-final-price').value=currencyField(price);updateNegotiation('final');el('service-discount-approved').checked=false;el('service-compat-approved').checked=false;intakeStep(3);});box.append(b);}}
+function updateNegotiation(changed){if(!intake.package)return;const table=intake.table;let final;
+if(changed==='amount'){const discount=nvalue(el('service-discount-amount').value);if(!Number.isFinite(discount))return;final=Math.round((table-discount)*100)/100;}
+else if(changed==='percent'){const pct=nvalue(el('service-discount-pct').value);if(!Number.isFinite(pct))return;final=Math.round((table*(1-pct/100))*100)/100;}
+else {final=nvalue(el('service-final-price').value);if(!Number.isFinite(final))return;}
+if(final<0||final>table)return;intake.final=final;el('service-final-price').value=currencyField(final);el('service-discount-amount').value=currencyField(table-final);el('service-discount-pct').value=currencyField(table?(table-final)*100/table:0);}
+function intakeNegotiation(){const p=selectedPackage();el('service-package-selected').textContent=intake.model.fabricante+' '+intake.model.modelo+' · '+p[0]+' — '+p[1];
+el('service-table-price').value=money(intake.table);el('service-final-price').value=currencyField(intake.final);
+updateNegotiation('final');const pending=p[2].some(k=>intake.model[k]===null);show('service-compat-warning',pending);el('service-cost-estimate').textContent=intake.cost===null?'Custo dos insumos: pendente (faltam áreas deste pacote). Não será possível concluir o serviço até cadastrar as áreas.':'Custo estimado dos insumos: '+money(intake.cost)+' (o Supabase calculará novamente ao salvar).';}
+function intakeId(){const entered=!!el('service-id-type').value;show('service-identifier-row',entered);show('service-verify-row',entered);if(!entered){el('service-id-value').value='';el('service-id-verified').checked=false;}}
+function intakeConsent(){const chosen=document.querySelector('input[name=service-consent]:checked')?.value;show('service-origin-row',chosen==='true');}
+function imeiValid(s){if(!/^\d{15}$/.test(s))return false;let sum=0;for(let i=0;i<15;i++){let x=Number(s[i]);if(i%2===1){x*=2;if(x>9)x-=9;}sum+=x;}return sum%10===0;}
+function intakeValidate(step){clearIntakeError();
+if(step===1&&!intake.model)throw Error('Selecione um modelo.');if(step===2&&!intake.package)throw Error('Selecione um pacote.');
+if(step===3){const amt=nvalue(el('service-final-price').value);if(!Number.isFinite(amt)||amt<=0||amt>intake.table)throw Error('Valor final deve ser maior que zero e não pode ultrapassar a tabela.');
+intake.final=amt;if(amt<intake.table&&!el('service-discount-approved').checked)throw Error('Marque a confirmação do desconto autorizado.');
+if(selectedPackage()[2].some(k=>intake.model[k]===null)&&!el('service-compat-approved').checked)throw Error('Confirme a compatibilidade técnica.');
+if(intake.cost===null)throw Error('Custo de insumos pendente: cadastre as áreas das superfícies para prosseguir.');}
+if(step===4){const name=el('service-customer').value.trim(),phone=el('service-phone').value.trim();
+if(name.length<3)throw Error('Informe o nome completo do cliente.');if(phone.replace(/\D/g,'').length<10)throw Error('Informe telefone válido.');
+const typ=el('service-id-type').value,v=el('service-id-value').value.trim();
+if(typ&&(!v||!el('service-id-verified').checked))throw Error('Confira fisicamente o identificador informado.');if(typ==='IMEI'&&!imeiValid(v))throw Error('IMEI deve conter 15 dígitos e passar pela validação.');
+if(!document.querySelector('input[name=service-consent]:checked'))throw Error('Registre SIM ou NÃO para a autorização de pós-venda.');}
+}
+function intakeReview(){const box=el('service-review');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
+const consent=document.querySelector('input[name=service-consent]:checked')?.value==='true';
+add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Tabela',money(intake.table));add('Valor negociado',money(intake.final));add('Desconto',money(intake.table-intake.final));add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
+add('Cliente',el('service-customer').value.trim());add('Telefone',el('service-phone').value.trim());add('Identificador',el('service-id-type').value?(el('service-id-type').value+': '+el('service-id-value').value.trim()):'Não informado');
+add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data',el('service-date').value);add('Responsável técnico','Homologação');}
+function intakeStep(n){intake.step=n;clearIntakeError();section('service');for(let i=1;i<=5;i++)show('service-step-'+i,i===n);
+const steps=el('service-steps');steps.replaceChildren();const labels=['Aparelho','Pacote','Preço','Cliente','Conclusão'];for(let i=1;i<=5;i++){const pill=node('span',i+' '+labels[i-1],i===n?'current':i<n?'done':'');steps.append(pill);}
+show('service-prev',n>1);show('service-next',n!==5&&n!==1&&n!==2);show('service-save',n===5);if(n===2)intakePackages();if(n===3)intakeNegotiation();if(n===5)intakeReview();}
+function intakeNext(){try{intakeValidate(intake.step);if(intake.step===3)intakeStep(4);else if(intake.step===4)intakeStep(5);}catch(e){intakeError(e.message);}}
+async function intakeSave(){if(intake.saving)return;try{intakeValidate(3);intakeValidate(4);if(!el('service-executed').checked)throw Error('Confirme a execução satisfatória do serviço.');if(!el('service-final-confirm').checked)throw Error('Marque a autorização final para gravar.');if(!el('service-date').value)throw Error('Informe a data de aplicação.');
+const t=el('service-id-type').value;const permission=document.querySelector('input[name=service-consent]:checked').value==='true';const dto={
+modelo_id:intake.model.id,pacote:intake.package,data_aplicacao:el('service-date').value,valor_cobrado:intake.final,
+nome:el('service-customer').value.trim(),telefone:el('service-phone').value.trim(),tipo_identificador:t||null,identificador:t?el('service-id-value').value.trim():null,
+identificador_verificado:!!t&&el('service-id-verified').checked,cor:el('service-color').value.trim()||null,
+caracteristicas:el('service-characteristics').value.trim()||null,autoriza_pos_venda:permission,
+origem_autorizacao:permission?el('service-consent-origin').value:null,execucao_confirmada:true,
+desconto_autorizado:intake.final<intake.table&&el('service-discount-approved').checked,
+compatibilidade_confirmada:selectedPackage()[2].some(k=>intake.model[k]===null)&&el('service-compat-approved').checked,
+complemento_confirmado:false,observacoes:el('service-notes').value.trim()
+};intake.saving=true;el('service-save').disabled=true;clearIntakeError();
+const {data,error:err}=await db.rpc('registrar_atendimento_tauron',{p:dto});
+if(err)throw Error('Registro recusado pelo Supabase: '+err.message);
+const box=el('service-result-data');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
+add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',data.data_aplicacao);add('Garantia até',data.garantia_ate);section('service-result');
+}catch(e){intakeError(e.message);}finally{intake.saving=false;el('service-save').disabled=false;}}
+el('new-service').addEventListener('click',intakeStart);
+el('service-back-catalog').addEventListener('click',()=>section('catalog'));
+el('service-search').addEventListener('input',intakeSearch);
+el('service-final-price').addEventListener('change',()=>updateNegotiation('final'));
+el('service-discount-amount').addEventListener('change',()=>updateNegotiation('amount'));
+el('service-discount-pct').addEventListener('change',()=>updateNegotiation('percent'));
+el('service-id-type').addEventListener('change',intakeId);
+for(const radio of document.querySelectorAll('input[name=service-consent]'))radio.addEventListener('change',intakeConsent);
+el('service-prev').addEventListener('click',()=>intakeStep(intake.step-1));
+el('service-next').addEventListener('click',intakeNext);
+el('service-save').addEventListener('click',intakeSave);
+el('service-result-home').addEventListener('click',()=>section('catalog'));
