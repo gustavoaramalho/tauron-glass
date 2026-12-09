@@ -209,6 +209,7 @@ async function loadServiceHistory(){
     card.append(hNode('p',item.cliente_nome+' · '+item.data_aplicacao,'muted'));
     card.append(hNode('p','Valor: '+money(item.valor_cobrado),'muted'));
     if(item.situacao==='CANCELADO'){
+      card.append(hNode('p',item.certificado_excluido?'Certificado excluído do Supabase; número reservado.':'Certificado requer verificação.','muted'));
       card.append(hNode('p','Motivo: '+(item.motivo_cancelamento||'Não informado'),'muted'));
     }else{
       const btn=hNode('button','Cancelar atendimento','danger-btn');
@@ -227,7 +228,7 @@ async function cancelSelected(){
   const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
   if(reason.length<10){error('history-message','Informe um motivo com pelo menos 10 caracteres.');return;}
   if(!el('cancel-confirm').checked){error('history-message','Confirme que deseja cancelar o atendimento.');return;}
-  if(!window.confirm('Cancelar '+(item.certificado_numero||'este atendimento')+'? O número do certificado será preservado e o registro deixará de contar nos indicadores.'))return;
+  if(!window.confirm('Cancelar '+(item.certificado_numero||'este atendimento')+'? O certificado será excluído e o número continuará reservado. O registro deixará de contar nos indicadores.'))return;
   serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');
   const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
   serviceHistoryState.saving=false;el('cancel-submit').disabled=false;
