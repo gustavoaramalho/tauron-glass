@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.4</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.4.1</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <div id="admin-actions" class="admin-actions hidden"><button id="new-service" class="gold-button" type="button">+ Novo atendimento</button><button id="new-model" class="outline" type="button">+ Cadastrar aparelho</button></div>
@@ -77,14 +77,13 @@
 <label id="service-origin-row" class="hidden">Origem da autorização<select id="service-consent-origin"><option value="presencial">Atendimento presencial</option><option value="whatsapp">WhatsApp</option><option value="telefone">Telefone</option><option value="outro">Outro</option></select></label>
 </form></section>
 <section id="service-step-5" class="service-step hidden"><h3>5. Conferência e conclusão</h3><label>Data de aplicação<input id="service-date" type="date" required></label><label>Observações do atendimento<textarea id="service-notes" rows="2" maxlength="500"></textarea></label><div id="service-review" class="service-review"></div>
-<label class="confirm"><input id="service-executed" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente.</label>
-<label class="confirm"><input id="service-final-confirm" type="checkbox"> Revisei os dados e autorizo registrar o atendimento, gerar o certificado e atualizar o histórico de homologação.</label>
+<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e autorizo registrar o atendimento e gerar o certificado de homologação.</label>
 <p class="muted">Após salvar, a numeração é definitiva no ambiente de homologação. O PDF oficial será integrado na etapa de certificados.</p></section>
 <div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
 </section>
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">O número foi persistido no Supabase. A emissão do PDF em fundo marfim será implementada na próxima etapa, sem gerar um novo número.</p><button id="service-result-home" class="gold-button" type="button">Voltar ao catálogo</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.4 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script type="module" src="./app.js?v=06"></script>
+<footer>TAURON GLASS · V0.4.1 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script type="module" src="./app.js?v=07"></script>
 </body></html>
