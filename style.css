@@ -46,3 +46,21 @@
 #service-result-data{border:1px solid #6f5a35;border-radius:10px;background:#222;padding:15px}
 #service-result .gold-button{margin-top:20px;padding:13px;width:100%}
 @media(max-width:600px){.consent-row{flex-direction:column}.service-navigation{flex-direction:column}.service-navigation button{width:100%}}
+
+/* V0.5 — menu principal e historico de atendimentos */
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
+.home-grid button{min-height:76px;padding:14px 12px;font-size:1.02rem;border-radius:10px}
+.home-grid button:disabled{opacity:.48;cursor:not-allowed}
+#service-history .statline{margin:15px 0}
+.history-services{display:grid;gap:12px;margin:20px 0}
+.history-service-card{background:#252525;border:1px solid #4c4840;padding:16px;border-radius:12px}
+.history-service-card p{margin:8px 0}
+.history-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cancelled-label{color:#fac0a9;font-weight:700}
+.active-label{color:#91daa7;font-weight:700}
+.danger-btn{border:1px solid #cc857d;background:#3c1f1e;color:#ffd6d1;padding:11px 15px;border-radius:8px;font:inherit;cursor:pointer}
+.danger-btn:disabled{opacity:.5}
+#cancel-box{margin-top:20px}
+#cancel-box textarea{width:100%;background:#252525;color:#fff;border:1px solid #8e7474;border-radius:8px;padding:12px}
+#history-summary{flex-wrap:wrap}
+@media(max-width:650px){.home-grid{grid-template-columns:1fr}.history-line{align-items:flex-start}#history-summary{gap:4px}}
