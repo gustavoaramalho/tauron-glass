@@ -56,3 +56,15 @@ Fluxo de cinco etapas no aplicativo: **modelo → pacote → negociação → cl
 7. Repetir o cadastro idêntico e confirmar que o Supabase impede uma segunda gravação do mesmo atendimento.
 
 O primeiro registro confirmado no navegador **é persistente no ambiente de homologação**. Não usar dados reais nem executar duplicatas durante o teste. Dois ensaios SQL reversíveis foram realizados com `ROLLBACK`; seus números e IDs não são persistidos.
+
+## V0.5 — Menu principal e histórico de atendimentos
+
+- Novo menu inicial com acesso a **Novo atendimento**, **Aparelhos e preços** e **Histórico de atendimentos**.
+- Histórico de homologação consulta dados atuais do Supabase para o administrador autorizado.
+- **Cancelar atendimento** exige motivo mínimo de 10 caracteres, checkbox e confirmação adicional no navegador.
+- Cancelar é **anulação lógica**, não `DELETE`: o serviço recebe `situacao='CANCELADO'`, data, operador e motivo; certificado e número permanecem vinculados e nunca são reutilizados.
+- View gerencial `public.indicadores_atendimentos_tauron` conta apenas serviços ATIVOS, excluindo cancelados de receita, descontos e custos ativos.
+- A rotina automática semanal de pós-venda foi atualizada para ignorar `situacao='CANCELADO'`. A antiga tabela `tauron.pos_venda` mantém a rastreabilidade, mas cancelados não devem gerar mensagens.
+- **Correção de dados preenchidos erroneamente** ainda não foi implementada; posteriormente deve ser um fluxo separado com versões/auditoria e preservação do certificado original.
+- Não existe exclusão física automatizada. Se necessária para dados de demonstração, será um procedimento administrativo específico e com avaliação das dependências.
+- A função administrativa de cancelamento usa privilégio SQL elevado (SECURITY DEFINER) com conferência interna de auth.uid(), administrador ativo e ambiente homologação; deve ser auditada antes de produção.
