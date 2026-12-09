@@ -1,46 +1,63 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111111">
-  <meta name="description" content="Tauron Glass - gestão de aparelhos e atendimentos">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <title>Tauron Glass | Gestão</title>
-</head>
-<body>
-  <header class="top">
-    <div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div>
-    <button id="logout" class="link-btn hidden" type="button">Sair</button>
-  </header>
-  <main class="content">
-    <section id="signin" class="login-card">
-      <p class="eyebrow">ACESSO RESTRITO</p>
-      <h1>Bem-vindo à Tauron Glass</h1>
-      <p>Entre com a conta autorizada no Supabase. Seus dados não são armazenados no GitHub.</p>
-      <form id="login-form">
-        <label>E-mail<input id="email" type="email" autocomplete="username" required placeholder="seu@email.com"></label>
-        <label>Senha<input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Senha da conta Supabase"></label>
-        <button id="login-submit" class="gold-button" type="submit">Entrar</button>
-      </form>
-      <p id="login-error" class="message error hidden" role="alert"></p>
-      <p class="note">O acesso exige uma conta cadastrada e autorização do administrador.</p>
-    </section>
-
-    <section id="workspace" class="hidden">
-      <div class="header-line"><div><p class="eyebrow">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Catálogo de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
-      <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
-      <div id="data-error" class="message error hidden" role="alert"></div>
-      <div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Pesquisar marca ou modelo" placeholder="Pesquisar marca ou modelo"></div>
-      <div id="filters" class="filters" role="group" aria-label="Filtrar fabricante"><button type="button" data-brand="Todas" class="active">Todas</button><button type="button" data-brand="Apple">Apple</button><button type="button" data-brand="Motorola">Motorola</button><button type="button" data-brand="Samsung">Samsung</button></div>
-      <div id="model-list" class="model-list"></div>
-      <section id="details" class="details hidden" aria-live="polite"></section>
-      <div class="next"><strong>Próximos módulos</strong><p>Cadastro, edição, importação, atendimentos, certificados, indicadores e pós-venda serão conectados ao banco após homologarmos a consulta independente.</p></div>
-    </section>
-  </main>
-  <footer>TAURON GLASS · V0.2 · Integração inicial · Somente leitura</footer>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
+<meta name="description" content="App Tauron Glass — gestão de aparelhos">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=03">
+<title>Tauron Glass | Gestão de aparelhos</title>
+</head><body>
+<header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
+<main class="content">
+<section id="signin" class="login-card">
+<p class="eyebrow">ACESSO RESTRITO</p><h1>Bem-vindo à Tauron Glass</h1><p>Entre com sua conta autorizada no Supabase.</p>
+<form id="login-form"><label>E-mail<input id="email" type="email" autocomplete="username" required></label><label>Senha<input id="password" type="password" autocomplete="current-password" required minlength="6"></label><button id="login-submit" class="gold-button" type="submit">Entrar</button></form>
+<p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
+</section>
+<section id="workspace" class="hidden">
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.3</p><h1>Gestão de aparelhos</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
+<div id="data-error" class="message error hidden" role="alert"></div>
+<div id="admin-actions" class="admin-actions hidden"><button id="new-model" class="gold-button" type="button">+ Cadastrar aparelho</button><button id="import-model" class="outline" type="button">Importar precificação</button></div>
+<section id="catalog">
+<div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Pesquisar marca ou modelo" placeholder="Pesquisar marca ou modelo"></div>
+<div id="filters" class="filters" role="group" aria-label="Filtrar fabricante"><button type="button" data-brand="Todas" class="active">Todas</button><button type="button" data-brand="Apple">Apple</button><button type="button" data-brand="Motorola">Motorola</button><button type="button" data-brand="Samsung">Samsung</button></div>
+<div id="model-list" class="model-list"></div><section id="details" class="details hidden" aria-live="polite"></section>
+</section>
+<section id="editor" class="panel hidden"><button id="editor-back" class="outline" type="button">← Voltar</button><h2 id="editor-title">Cadastrar aparelho</h2>
+<p class="muted">Campos sem informação podem ficar em branco. Não utilize zero para representar uma área desconhecida.</p>
+<form id="model-form">
+<div class="form-grid"><label>Fabricante<input name="fabricante" maxlength="100" required></label><label>Modelo<input name="modelo" maxlength="150" required></label>
+<label>Categoria<select name="categoria"><option>Smartphone</option><option>Tablet</option><option>Relógio</option><option>Controle de drone</option></select></label>
+<label>Status<select name="status"><option value="Provisório">Provisório</option><option value="Pendente">Pendente</option><option value="Validado">Validado</option></select></label></div>
+<h3>Compatibilidade das superfícies</h3><div class="form-grid">
+<label>Frente<select name="comp_frente"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+<label>Traseira<select name="comp_traseira"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+<label>Câmeras<select name="comp_cameras"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+</div><h3>Preços dos pacotes (R$)</h3><div class="form-grid">
+<label>TG01 — Frente<input name="TG01" inputmode="decimal" placeholder="Ex.: 265"></label>
+<label>TG02 — Frente + traseira<input name="TG02" inputmode="decimal" placeholder="Vazio se bloqueado"></label>
+<label>TG03 — Frente + câmeras<input name="TG03" inputmode="decimal" placeholder="Vazio se bloqueado"></label>
+<label>TG04 — Completo<input name="TG04" inputmode="decimal" placeholder="Vazio se bloqueado"></label></div>
+<p class="muted note">Preços teóricos de pacotes incompatíveis podem ser armazenados, mas permanecem bloqueados para atendimento.</p>
+<h3>Dados técnicos e precificação</h3><div class="form-grid">
+<label>Área frontal (cm²)<input name="area_frente" inputmode="decimal"></label>
+<label>Área traseira (cm²)<input name="area_traseira" inputmode="decimal"></label>
+<label>Área das câmeras (cm²)<input name="area_cameras" inputmode="decimal"></label>
+<label>Valor de mercado (R$)<input name="valor_mercado" inputmode="decimal"></label>
+<label>FVC<select name="fvc"><option value="">Não informado</option><option value="0.4">0,4</option><option value="0.5">0,5</option><option value="0.6">0,6</option><option value="0.7">0,7</option><option value="0.8">0,8</option><option value="0.9">0,9</option><option value="1">1,0</option><option value="1.2">1,2</option><option value="1.4">1,4</option></select></label>
+<label>Versão das regras<select name="versao_precificacao"><option value="">Não informada</option><option value="V03">V03 — histórico</option><option value="V04">V04 — atual</option></select></label></div>
+<label>Observações<textarea name="observacoes" rows="3"></textarea></label>
+<label>Fontes consultadas (URLs, separadas por ponto e vírgula)<textarea name="fonte" rows="2"></textarea></label>
+<p id="form-error" class="message error hidden" role="alert"></p><button class="gold-button" type="submit">Conferir antes de salvar</button></form>
+</section>
+<section id="import-panel" class="panel hidden"><button id="import-back" type="button" class="outline">← Voltar</button><h2 id="import-title">Importar precificação</h2><p class="muted">Cole exatamente um bloco TAURON_IMPORT_V1 do Precificador Tauron Glass. A importação não salva sem sua confirmação.</p>
+<textarea id="import-text" rows="15" spellcheck="false" placeholder="TAURON_IMPORT_V1&#10;FABRICANTE=...&#10;...&#10;FIM_TAURON_IMPORT"></textarea>
+<p id="import-error" class="message error hidden" role="alert"></p><button id="validate-import" class="gold-button" type="button">Validar e conferir</button></section>
+<section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
+<p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
+<section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
+<div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
+</section></main>
+<footer>TAURON GLASS · V0.3 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script type="module" src="./app.js?v=03"></script>
+</body></html>
