@@ -22,3 +22,27 @@
 .history-card{padding:12px 14px;border:1px solid #474747;border-radius:10px;background:#252525;margin:10px 0}
 .history-card p{margin:8px 0 0;overflow-wrap:anywhere}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}.panel{padding:14px}.review-row{font-size:.86rem}.admin-actions .gold-button,.admin-actions .outline{min-width:100%}}
+
+/* V0.4 — atendimento */
+.stepper{display:flex;gap:6px;overflow-x:auto;padding:10px 0 14px;margin-bottom:8px}
+.stepper span{flex:0 0 auto;border:1px solid #555;border-radius:16px;padding:8px 10px;font-size:.79rem;color:#aaa}
+.stepper span.current{color:#171717;border-color:#d1ac63;background:#d1ac63;font-weight:700}
+.stepper span.done{color:#d6bb7f;border-color:#9c804b;background:#3b3020}
+.service-step{display:grid;gap:12px;margin-top:12px}
+.service-step h3{margin:0;color:#e1c17c}
+.service-models,.service-packages{display:grid;gap:8px;max-height:450px;overflow:auto}
+.service-option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;background:#272727;color:#fff;border:1px solid #555;padding:13px 14px;border-radius:9px}
+.service-option:hover,.service-option:focus-visible{border-color:#cba45b}
+.service-option:disabled{opacity:.55;cursor:not-allowed}
+.service-option span{font-size:1.03rem}
+.service-option small{font-size:.79rem}
+.service-navigation{display:flex;gap:12px;align-items:center;margin-top:25px;flex-wrap:wrap}
+.service-navigation button{min-width:140px;flex:1}
+.service-navigation .gold-button{width:auto}
+.consent-row{display:flex;gap:10px;margin:0 0 15px}
+.consent-row label{display:flex!important;flex:1;flex-direction:row;align-items:center;gap:9px;padding:14px;border:1px solid #66542f;border-radius:10px;cursor:pointer;background:#29251e}
+.consent-row input{width:19px!important;min-width:19px;height:19px}
+.warning{background:#403413;color:#ffdf9c;border:1px solid #a48740}
+#service-result-data{border:1px solid #6f5a35;border-radius:10px;background:#222;padding:15px}
+#service-result .gold-button{margin-top:20px;padding:13px;width:100%}
+@media(max-width:600px){.consent-row{flex-direction:column}.service-navigation{flex-direction:column}.service-navigation button{width:100%}}
