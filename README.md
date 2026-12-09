@@ -37,3 +37,22 @@ O JavaScript usa apenas chave pública `sb_publishable`. Não inserir `service_r
 GitHub > Settings > Pages > Deploy from a branch > `main` > `/ (root)`.
 
 Os módulos de atendimento, clientes, certificados, garantia, pós-venda e indicadores ainda serão integrados em etapas próprias.
+## V0.4 — Atendimentos de homologação
+
+Fluxo de cinco etapas no aplicativo: **modelo → pacote → negociação → cliente/consentimento → confirmação de execução**. Após validação final, `public.registrar_atendimento_tauron(p jsonb)` registra cliente/aparelho/serviço numa única transação, aciona os controles existentes de custo de insumos, pós-venda e certificado e retorna o número persistido. O aplicativo **não gera PDF** nesta etapa; o número deve ser reutilizado na próxima etapa, sem consumir outro sequencial.
+
+**Requisitos operacionais:** o serviço deve estar executado e confirmado; preço final não pode superar o preço de tabela; descontos exigem confirmação; superfície pendente exige confirmação técnica; superfície incompatível impede venda; custo dos insumos depende das áreas disponíveis; consentimento WhatsApp exige SIM/NÃO explícito; se SIM, origem é registrada. IMEI/SERIAL opcional — se informado, exigir conferência e validar IMEI. Cor e características particulares ficam no snapshot do certificado.
+
+**Segurança e limitação:** função SQL de gravação é `SECURITY DEFINER` para executar a transação sob controle do banco e não conceder acesso direto às tabelas privadas. O acesso HTTP está restrito a usuários autenticados, e a função exige um operador com `perfil='administrador'` e `ativo=true` e ambiente igual a `homologacao`. A auditoria do Supabase sinaliza esse privilégio elevado como **WARN intencional**, exigindo revisão antes de produção. Usuários anônimos não podem executar o método; nenhum segredo administrativo está embutido no JavaScript.
+
+### Homologação manual do atendimento
+
+1. Abrir o aplicativo e clicar em **Novo atendimento**.
+2. Selecionar **Apple iPhone 17** e **TG04** (tabela R$ 350).
+3. Negociar **R$ 320** e assinalar a aprovação do desconto.
+4. Informar apenas dados fictícios (nome e telefone), selecionar **Não informado** para IMEI/SERIAL, incluir cor e características se desejar. Responder explicitamente à autorização de pós-venda.
+5. Informar a data do atendimento fictício, conferir tudo, confirmar execução e autorização de registro.
+6. Verificar número `TG-2026-0003` **somente se o sequencial continuar em 0002 antes do teste**; o app não deve criar segundo certificado por reconsulta.
+7. Repetir o cadastro idêntico e confirmar que o Supabase impede uma segunda gravação do mesmo atendimento.
+
+O primeiro registro confirmado no navegador **é persistente no ambiente de homologação**. Não usar dados reais nem executar duplicatas durante o teste. Dois ensaios SQL reversíveis foram realizados com `ROLLBACK`; seus números e IDs não são persistidos.
