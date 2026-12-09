@@ -31,7 +31,7 @@ if(err){error('data-error','Falha ao consultar Supabase: '+err.message);el('conn
 state.models=data||[];state.models.sort((a,b)=>(a.fabricante+' '+a.modelo).localeCompare(b.fabricante+' '+b.modelo,'pt-BR',{numeric:true}));state.selected=null;el('connection').textContent='Consulta realizada no Supabase';render();return true;}
 function clearForm(){el('model-form').reset();for(const name of fields){const x=el('model-form').elements.namedItem(name);if(x)x.value=x.tagName==='SELECT'?x.options[0].value:'';}}
 function fillForm(m){const form=el('model-form');for(const name of fields){const item=form.elements.namedItem(name);if(!item)continue;let v=packages.some(p=>p[0]===name)?m.precos?.[name]:m[name];if(surfaces.includes(name))v=v===true?'true':v===false?'false':'';item.value=v??'';}}
-function openEditor(m=null){if(!state.admin)return;state.editing=m;state.importTarget=null;clearForm();if(m)fillForm(m);el('editor-title').textContent=m?'Editar — '+m.fabricante+' '+m.modelo:'Cadastrar aparelho';clear('form-error');section('editor');}
+function openEditor(m=null){if(!state.admin)return;state.editing=m;state.importTarget=null;clearForm();if(m)fillForm(m);el('editor-title').textContent=m?'Editar — '+m.fabricante+' '+m.modelo:'Cadastrar aparelho';show('new-model-methods',!m);clear('form-error');section('editor');}
 function editModel(m){openEditor(m);}
 function openImport(target=null){if(!state.admin)return;state.importTarget=target;state.editing=target;el('import-title').textContent=target?'Atualizar por importação — '+target.fabricante+' '+target.modelo:'Importar precificação';el('import-text').value='';clear('import-error');section('import-panel');}
 function numberInput(value,key,dp){const raw=String(value??'').trim();if(!raw)return null;const rx=dp===4?/^\d+(?:[.,]\d{1,4})?$/:/^\d+(?:[.,]\d{1,2})?$/;if(!rx.test(raw))throw Error('Número inválido em '+key+'. Use ponto ou vírgula, sem separador de milhares.');const n=Number(raw.replace(',','.'));if(!Number.isFinite(n)||n<=0)throw Error('Valor deve ser positivo: '+key);return n;}
@@ -79,8 +79,9 @@ el('refresh').addEventListener('click',async()=>{if(await loadCatalog())section(
 el('search').addEventListener('input',e=>{state.query=e.target.value;state.selected=null;render();});
 el('new-model').addEventListener('click',()=>openEditor());
 el('import-model').addEventListener('click',()=>openImport());
+el('manual-entry').addEventListener('click',()=>el('model-form').elements.namedItem('fabricante').focus());
 el('editor-back').addEventListener('click',()=>section('catalog'));
-el('import-back').addEventListener('click',()=>section('catalog'));
+el('import-back').addEventListener('click',()=>{if(state.importTarget)section('catalog');else openEditor();});
 el('history-back').addEventListener('click',()=>section('catalog'));
 el('model-form').addEventListener('submit',e=>{e.preventDefault();clear('form-error');try{const d=makeData(e.target);validateData(d,state.editing);reviewData(d,state.editing,'manual');}catch(x){error('form-error',x.message);}});
 el('validate-import').addEventListener('click',()=>{clear('import-error');try{const d=parseImport(el('import-text').value);if(state.importTarget&&(norm(d.fabricante)!==norm(state.importTarget.fabricante)||norm(d.modelo)!==norm(state.importTarget.modelo)))throw Error('O bloco importado não corresponde ao aparelho selecionado para atualização.');validateData(d,state.importTarget,'import');reviewData(d,state.importTarget,'import');}catch(x){error('import-error',x.message);}});
