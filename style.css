@@ -76,3 +76,13 @@
 .success-msg{background:#173c27;color:#b6f0c8;border:1px solid #488e61}
 #history-success{margin:15px 0}
 #service-history-list .danger-btn{margin-top:8px}
+
+/* V0.7 — certificados */
+.certificate-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.certificate-actions-grid button{min-height:52px;border-radius:8px;padding:10px}
+.certificate-actions-grid button:disabled{opacity:.48;cursor:not-allowed}
+#certificates-panel .history-service-card button{margin-top:7px}
+#certificates-panel input{margin-bottom:12px}
+#certificate-actions{margin-top:15px}
+#certificate-feedback,#result-certificate-feedback{margin:12px 0}
+@media(max-width:520px){.certificate-actions-grid{grid-template-columns:1fr}}
