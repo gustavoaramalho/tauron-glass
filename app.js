@@ -312,7 +312,7 @@ function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - 
 function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
 async function loadCertificates(){
  if(!state.admin){error('data-error','Operador sem permissão para consultar certificados.');return;}
- clear('certificates-error');show('certificate-actions',false);section('certificates-panel');
+ clear('certificates-error');certState.selected=null;show('certificate-actions',false);section('certificates-panel');
  const list=el('certificates-list');list.replaceChildren(node('p','Consultando certificados no Supabase…','muted'));
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').order('emitido_em',{ascending:false}).limit(150);
  if(err){error('certificates-error','Falha ao consultar certificados: '+err.message);list.replaceChildren();return;}
@@ -371,8 +371,8 @@ async function performCertificateAction(scope,action){
    const msg='Segue o certificado '+row.numero+' da Tauron Glass. Documento fictício de homologação, sem validade comercial. Anexar o PDF baixado nesta mensagem.';
    const url=action==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(msg):
     'mailto:?subject='+encodeURIComponent('Tauron Glass - Certificado '+row.numero)+'&body='+encodeURIComponent(msg);
-   const windowRef=window.open(url,'_blank','noopener,noreferrer');
-   feedback(scope,'PDF preparado para download e '+(action==='whatsapp'?'WhatsApp':'e-mail')+' solicitado. Anexe o PDF manualmente; o navegador não adiciona anexos automaticamente.'+(windowRef?'':' Caso a nova janela não abra, verifique o bloqueador de pop-ups.'));
+   window.open(url,'_blank','noopener,noreferrer');
+   feedback(scope,'PDF preparado para download e '+(action==='whatsapp'?'WhatsApp':'e-mail')+' solicitado. Anexe o PDF manualmente; o navegador não adiciona anexos automaticamente. Se a nova janela não abrir, verifique o bloqueador de pop-ups.');
   }
  }catch(e){feedback(scope,'Não foi possível gerar/compartilhar: '+e.message,true);}
 }
