@@ -62,9 +62,23 @@ O primeiro registro confirmado no navegador **é persistente no ambiente de homo
 - Novo menu inicial com acesso a **Novo atendimento**, **Aparelhos e preços** e **Histórico de atendimentos**.
 - Histórico de homologação consulta dados atuais do Supabase para o administrador autorizado.
 - **Cancelar atendimento** exige motivo mínimo de 10 caracteres, checkbox e confirmação adicional no navegador.
-- Cancelar é **anulação lógica**, não `DELETE`: o serviço recebe `situacao='CANCELADO'`, data, operador e motivo; certificado e número permanecem vinculados e nunca são reutilizados.
+- Cancelar marca o serviço como `situacao='CANCELADO'`, registra data, operador e motivo, e exclui o certificado fictício; seu número não será reutilizado. A limpeza definitiva de V0.6 é uma segunda operação administrativa independente.
 - View gerencial `public.indicadores_atendimentos_tauron` conta apenas serviços ATIVOS, excluindo cancelados de receita, descontos e custos ativos.
 - A rotina automática semanal de pós-venda foi atualizada para ignorar `situacao='CANCELADO'`. A antiga tabela `tauron.pos_venda` mantém a rastreabilidade, mas cancelados não devem gerar mensagens.
 - **Correção de dados preenchidos erroneamente** ainda não foi implementada; posteriormente deve ser um fluxo separado com versões/auditoria e preservação do certificado original.
-- Não existe exclusão física automatizada. Se necessária para dados de demonstração, será um procedimento administrativo específico e com avaliação das dependências.
+- A exclusão física é limitada aos atendimentos de homologação já cancelados e exige prévia e confirmação na V0.6.
 - A função administrativa de cancelamento usa privilégio SQL elevado (SECURITY DEFINER) com conferência interna de auth.uid(), administrador ativo e ambiente homologação; deve ser auditada antes de produção.
+
+## V0.6 — Limpeza definitiva de homologação
+
+A opção **Histórico de atendimentos → atendimento cancelado → Excluir dados fictícios definitivamente** foi adicionada, exclusivamente para administradores autorizados e enquanto `ambiente_operacional = homologacao`.
+
+Fluxo: cancelamento normal → exclusão do certificado fictício sem reutilizar número → prévia das dependências → digitar `EXCLUIR TG-AAAA-NNNN` → checkbox de responsabilidade → confirmação adicional → execução transacional no servidor.
+
+A operação `public.limpar_atendimento_homologacao_tauron` exclui o atendimento cancelado e sua linha de pós-venda, e exclui aparelho de cliente e cadastro do cliente **somente se não forem compartilhados** com outros registros. Interrompe a exclusão se houver certificado existente ou renovação vinculada. Preserva modelos comerciais, outros atendimentos e configurações. A tabela privada `tauron.numeros_certificados_descartados` conserva somente ambiente, número, data e operador, sem nome, telefone ou detalhes financeiros. O contador `tauron.sequencial_certificados` continua inalterado; números não são reutilizados.
+
+Somente registros previamente cancelados são elegíveis; serviços ativos e dados de produção não podem ser apagados por este recurso. Exclusão física é irreversível. Para correções em serviços reais, usar futuro fluxo de retificação em vez de limpeza.
+
+A API oferece a consulta de prévia `public.previa_limpeza_atendimento_tauron` e a operação administrativa restrita `public.limpar_atendimento_homologacao_tauron`; ambas exigem `auth.uid()` com administrador ativo. Essas funções usam privilégios elevados apenas após autorização interna e exigem auditoria antes de produção.
+
+Teste reversível de limpeza executado em transação `ROLLBACK`; os dados reais da homologação permanecem até autorização e confirmação pelo app.
