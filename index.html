@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.6</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.6.1</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -85,9 +85,7 @@
 <p id="cleanup-target"></p>
 <p class="message warning">Esta ação é irreversível. Apaga o atendimento cancelado, seu pós-venda e, se não forem usados por outros registros, o aparelho do cliente e o próprio cliente. O número do certificado permanece reservado, sem nome, telefone ou valores.</p>
 <div id="cleanup-preview" class="service-review"></div>
-<label>Digite a confirmação exata exibida abaixo
-<input id="cleanup-phrase" type="text" autocomplete="off" spellcheck="false" aria-describedby="cleanup-required"></label>
-<p class="muted" id="cleanup-required"></p>
+<p class="muted" id="cleanup-required" role="status"></p>
 <label class="confirm"><input id="cleanup-check" type="checkbox"> Entendo que os dados serão excluídos definitivamente do Supabase em homologação.</label>
 <div class="admin-actions"><button id="cleanup-abort" class="outline" type="button">Cancelar</button><button id="cleanup-submit" class="danger-btn" type="button" disabled>Excluir dados fictícios definitivamente</button></div>
 </div>
@@ -120,6 +118,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">O número foi persistido no Supabase. A emissão do PDF em fundo marfim será implementada na próxima etapa, sem gerar um novo número.</p><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.6 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script type="module" src="./app.js?v=10"></script>
+<footer>TAURON GLASS · V0.6.1 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script type="module" src="./app.js?v=11"></script>
 </body></html>
