@@ -64,3 +64,15 @@
 #cancel-box textarea{width:100%;background:#252525;color:#fff;border:1px solid #8e7474;border-radius:8px;padding:12px}
 #history-summary{flex-wrap:wrap}
 @media(max-width:650px){.home-grid{grid-template-columns:1fr}.history-line{align-items:flex-start}#history-summary{gap:4px}}
+
+/* V0.6 — limpeza administrativa de dados fictícios */
+#cleanup-box{margin-top:22px;border-color:#a16e65}
+#cleanup-box h3{color:#f3b9aa}
+#cleanup-box .warning{font-size:.9rem;line-height:1.55;padding:13px;margin:12px 0 18px}
+#cleanup-box input[type=text]{width:100%;margin:7px 0 10px;border:1px solid #a7837f;background:#222;color:#fff;border-radius:9px;padding:13px;font:inherit}
+#cleanup-box .review-row{gap:15px}
+#cleanup-box .review-row strong{font-size:.92rem}
+#cleanup-box .danger-btn{flex:2}
+.success-msg{background:#173c27;color:#b6f0c8;border:1px solid #488e61}
+#history-success{margin:15px 0}
+#service-history-list .danger-btn{margin-top:8px}
