@@ -94,3 +94,11 @@ Teste reversível de limpeza executado em transação `ROLLBACK`; os dados reais
 **Compartilhamento**: em dispositivos com `navigator.canShare({files:[pdf]})`, Compartilhar arquivo permite escolher WhatsApp, e-mail ou outro app, com PDF anexado pelo sistema operacional. Botões WhatsApp e E-mail universais preparam uma mensagem e fazem o download do PDF; **não é possível incluir automaticamente o anexo em links `wa.me` ou `mailto:`**. O operador deve anexá-lo manualmente nesses casos. PDF é produzido no browser com jsPDF 2.5.2 e não é armazenado em um novo bucket ou banco.
 
 **Limitações antes da homologação**: verificar visualização em desktop e celular, margens/acentuação/fontes e compartilhamento nativo em aparelho real; revisar termos contratuais da garantia para uso comercial, revisar o desempenho e a segurança do carregamento CDN do jsPDF. O app é homologação, os dados são fictícios, e o envio a clientes reais não está autorizado nesta fase.
+
+## V0.7.1 — Correção de PDF e simplificação de compartilhamento
+
+Na V0.7 o PDF tinha **JPEG inválido embutido**, extraído de base64 incorreto, o que podia ocasionar falha de renderização em leitores como Adobe Acrobat (a imagem do cabeçalho não aparecia). V0.7.1 substituiu o recurso por JPEG válido do **certificado oficial aprovado**. O binário incorporado teve comprimento e checksum FNV-1a confrontados com o arquivo JPEG fonte (1.114 bytes, `0x968e6c62`), e a proporção do logotipo foi preservada no PDF.
+
+A interface oferece somente **Baixar PDF** e **Compartilhar**. Ao clicar em Compartilhar, aparecem as opções **WhatsApp** e **E-mail**. Em navegadores, estes canais ainda exigem que o PDF baixado seja anexado manualmente, pois os links `wa.me` e `mailto:` não aceitam anexos binários.
+
+**Homologação pendente**: refazer o download no app após `Ctrl+F5`, inspecionar o PDF no Adobe Acrobat e verificar o emblema e as duas páginas. O arquivo antigo baixado antes da correção permanece defeituoso; deve ser descartado. Nenhum atendimento ou certificado foi alterado no Supabase.
