@@ -185,11 +185,11 @@ el('history-refresh').addEventListener('click',loadServiceHistory);
 
 
 /* Historico: cancelamento logico, sem apagar certificados ou reutilizar numeros */
-const serviceHistoryState={entries:[],selected:null,saving:false};
+const serviceHistoryState={entries:[],selected:null,saving:false,cleanupTarget:null,cleanupPreview:null,cleaning:false};
 const hNode=(tag,text,cls)=>node(tag,text,cls);
 async function loadServiceHistory(){
   if(!state.admin){error('data-error','Somente administrador pode consultar historico.');return;}
-  clear('history-message');show('cancel-box',false);section('service-history');
+  clear('history-message');clear('history-success');show('cancel-box',false);show('cleanup-box',false);section('service-history');
   const container=el('service-history-list');container.replaceChildren();
   container.append(hNode('p','Consultando atendimentos no Supabase…','muted'));
   const {data,error:err}=await db.from('historico_atendimentos_tauron').select('*').order('criado_em',{ascending:false}).limit(150);
@@ -211,6 +211,10 @@ async function loadServiceHistory(){
     if(item.situacao==='CANCELADO'){
       card.append(hNode('p',item.certificado_excluido?'Certificado excluído do Supabase; número reservado.':'Certificado requer verificação.','muted'));
       card.append(hNode('p','Motivo: '+(item.motivo_cancelamento||'Não informado'),'muted'));
+      if(item.certificado_excluido){
+        const cleanBtn=hNode('button','Excluir dados fictícios definitivamente','danger-btn');
+        cleanBtn.type='button';cleanBtn.addEventListener('click',()=>openCleanup(item));card.append(cleanBtn);
+      }
     }else{
       const btn=hNode('button','Cancelar atendimento','danger-btn');
       btn.type='button';btn.addEventListener('click',()=>openCancellation(item));card.append(btn);
@@ -238,3 +242,67 @@ async function cancelSelected(){
 }
 el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;show('cancel-box',false)});
 el('cancel-submit').addEventListener('click',cancelSelected);
+
+
+async function openCleanup(item){
+  if(serviceHistoryState.cleaning)return;
+  serviceHistoryState.cleanupTarget=item;serviceHistoryState.cleanupPreview=null;
+  clear('history-message');clear('history-success');show('cancel-box',false);
+  el('cleanup-target').textContent=(item.certificado_numero||'Sem número')+' — '+item.fabricante+' '+item.modelo;
+  el('cleanup-phrase').value='';el('cleanup-check').checked=false;
+  el('cleanup-required').textContent='Conferindo dependências no Supabase…';
+  el('cleanup-preview').replaceChildren();el('cleanup-submit').disabled=true;
+  show('cleanup-box',true);el('cleanup-box').scrollIntoView({block:'nearest',behavior:'smooth'});
+  const {data,error:err}=await db.rpc('previa_limpeza_atendimento_tauron',{p_servico_id:item.id});
+  if(err){error('history-message','Não foi possível preparar a limpeza: '+err.message);show('cleanup-box',false);return;}
+  serviceHistoryState.cleanupPreview=data;
+  if(!data.pode_excluir){
+    el('cleanup-required').textContent='Limpeza bloqueada: este atendimento não está elegível ou ainda possui vínculos.';
+    error('history-message','O Supabase não autorizou a limpeza. Verifique certificado ou renovação vinculados.');
+    return;
+  }
+  const preview=el('cleanup-preview');
+  const row=(label,value)=>{const line=hNode('div','','review-row');line.append(hNode('span',label,'muted'),hNode('strong',value));preview.append(line);};
+  row('Atendimento cancelado','Será apagado');
+  row('Controle de pós-venda','Será apagado');
+  row('Aparelho do cliente',data.excluir_aparelho?'Será apagado (não compartilhado)':'Será mantido (compartilhado)');
+  row('Cadastro do cliente',data.excluir_cliente?'Será apagado (não compartilhado)':'Será mantido (compartilhado)');
+  row('Certificado','Já excluído no cancelamento');
+  row('Sequencial',data.numero+' continuará reservado');
+  el('cleanup-required').textContent='Digite exatamente: EXCLUIR '+data.numero;
+  validateCleanupConfirmation();
+}
+function validateCleanupConfirmation(){
+  const p=serviceHistoryState.cleanupPreview;
+  el('cleanup-submit').disabled=serviceHistoryState.cleaning||!p?.pode_excluir||
+    el('cleanup-phrase').value.trim()!=='EXCLUIR '+p.numero||
+    !el('cleanup-check').checked;
+}
+async function cleanupSelected(){
+  if(serviceHistoryState.cleaning||!serviceHistoryState.cleanupTarget||
+     !serviceHistoryState.cleanupPreview?.pode_excluir||el('cleanup-submit').disabled)return;
+  const item=serviceHistoryState.cleanupTarget;
+  const confirm='EXCLUIR '+serviceHistoryState.cleanupPreview.numero;
+  if(el('cleanup-phrase').value.trim()!==confirm||!el('cleanup-check').checked)return;
+  if(!window.confirm('Exclusão definitiva dos dados fictícios de '+serviceHistoryState.cleanupPreview.numero+'? Esta operação não poderá ser desfeita.'))return;
+  serviceHistoryState.cleaning=true;el('cleanup-submit').disabled=true;clear('history-message');
+  const {data,error:err}=await db.rpc('limpar_atendimento_homologacao_tauron',{
+    p_servico_id:item.id,p_confirmacao:confirm
+  });
+  serviceHistoryState.cleaning=false;
+  if(err){error('history-message','O Supabase recusou a exclusão: '+err.message);validateCleanupConfirmation();return;}
+  serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;
+  await loadServiceHistory();
+  if(data?.limpeza_concluida){
+    el('history-success').textContent='Limpeza concluída: atendimento e pós-venda excluídos. '+
+    data.aparelhos_clientes_excluidos+' aparelho(s) de cliente e '+data.clientes_excluidos+
+    ' cliente(s) excluído(s). Número '+data.numero_reservado+' reservado.';
+    show('history-success',true);
+  }
+}
+el('cleanup-abort').addEventListener('click',()=>{
+  serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;show('cleanup-box',false);
+});
+el('cleanup-phrase').addEventListener('input',validateCleanupConfirmation);
+el('cleanup-check').addEventListener('change',validateCleanupConfirmation);
+el('cleanup-submit').addEventListener('click',cleanupSelected);
