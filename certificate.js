@@ -40,7 +40,7 @@ export function certificatePdf(row){
  const pdf=new ctor({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:'Tauron Glass - '+row.numero,subject:'Certificado ilustrativo de homologação',author:'Tauron Glass'});
  ivory(pdf);
- pdf.addImage(certificateLogo,'JPEG',85,11,40,40);
+ pdf.addImage(certificateLogo,'JPEG',88.5,11,33,39);
  pdf.setFont('helvetica','italic');pdf.setFontSize(10);pdf.setTextColor(...C.gold);
  pdf.text('Uma força da natureza.',105,54,{align:'center'});
  pdf.setTextColor(...C.ink);pdf.setFont('helvetica','bold');pdf.setFontSize(17);
@@ -76,7 +76,7 @@ export function certificatePdf(row){
  watermark(pdf);footer(pdf,1);
 
  pdf.addPage();ivory(pdf);
- pdf.addImage(certificateLogo,'JPEG',94,7,22,22);
+ pdf.addImage(certificateLogo,'JPEG',95,7,20,24);
  pdf.setFont('helvetica','normal');pdf.setFontSize(8.3);pdf.setTextColor(...C.gray);pdf.text('Nº '+row.numero,192,15,{align:'right'});
  pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.setTextColor(...C.ink);pdf.text('TERMO DE GARANTIA',105,36,{align:'center'});
  pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(...C.gold);pdf.text('Proteção invisível | Garantia de 6 meses',105,43,{align:'center'});
