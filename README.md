@@ -73,7 +73,7 @@ O primeiro registro confirmado no navegador **é persistente no ambiente de homo
 
 A opção **Histórico de atendimentos → atendimento cancelado → Excluir dados fictícios definitivamente** foi adicionada, exclusivamente para administradores autorizados e enquanto `ambiente_operacional = homologacao`.
 
-Fluxo: cancelamento normal → exclusão do certificado fictício sem reutilizar número → prévia das dependências → digitar `EXCLUIR TG-AAAA-NNNN` → checkbox de responsabilidade → confirmação adicional → execução transacional no servidor.
+Fluxo: cancelamento normal → exclusão do certificado fictício sem reutilizar número → prévia das dependências → marcar um único checkbox de confirmação → clicar em excluir → execução transacional no servidor. O aplicativo fornece internamente o identificador de confirmação esperado pelo banco; o usuário não precisa digitá-lo.
 
 A operação `public.limpar_atendimento_homologacao_tauron` exclui o atendimento cancelado e sua linha de pós-venda, e exclui aparelho de cliente e cadastro do cliente **somente se não forem compartilhados** com outros registros. Interrompe a exclusão se houver certificado existente ou renovação vinculada. Preserva modelos comerciais, outros atendimentos e configurações. A tabela privada `tauron.numeros_certificados_descartados` conserva somente ambiente, número, data e operador, sem nome, telefone ou detalhes financeiros. O contador `tauron.sequencial_certificados` continua inalterado; números não são reutilizados.
 
