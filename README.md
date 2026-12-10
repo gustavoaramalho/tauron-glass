@@ -82,3 +82,15 @@ Somente registros previamente cancelados são elegíveis; serviços ativos e dad
 A API oferece a consulta de prévia `public.previa_limpeza_atendimento_tauron` e a operação administrativa restrita `public.limpar_atendimento_homologacao_tauron`; ambas exigem `auth.uid()` com administrador ativo. Essas funções usam privilégios elevados apenas após autorização interna e exigem auditoria antes de produção.
 
 Teste reversível de limpeza executado em transação `ROLLBACK`; os dados reais da homologação permanecem até autorização e confirmação pelo app.
+
+## V0.7 — Certificados em PDF e compartilhamento
+
+**Fluxo de atendimento**: depois que o Supabase conclui a transação de atendimento e cria o certificado, o aplicativo consulta o certificado persistido por `servico_id`, mostra o número original e oferece **Baixar PDF / Compartilhar arquivo / WhatsApp / E-mail**. Se a consulta ou a geração do PDF falhar, o atendimento e seu número já persistidos não mudam; o documento pode ser recuperado no menu **Certificados de garantia**.
+
+**Módulo Certificados**: view `public.certificados_tauron_app` com `security_invoker=true`, somente `authenticated`, apoiada em RLS das tabelas do schema `tauron`. Lista apenas certificados de atendimentos ativos em `homologacao`, com filtro local por número, cliente e aparelho e opção para baixar primeira/segunda via. O PDF é recriado do mesmo `dados_emissao` persistido, não é um novo certificado; nenhuma operação de escrita ocorre ao gerar segunda via.
+
+**Modelo visual e texto**: recriação programática de duas páginas em fundo marfim a partir do certificado homologado `Tauron_Certificado_TG-2026-0001_HOMOLOGACAO.pdf`, cujo emblema original foi extraído para `certificate-logo.js`. Mantém as seções de tecnologia, cuidados, limites, cobertura, exclusões, garantia de 6 meses, contato e direitos legais. **Não é um preenchimento pixel-a-pixel do PDF modelo**: trata-se de uma versão vetorial adaptada ao navegador, sujeita a conferência visual e textual antes de produção. O conteúdo gerado traz marca permanente `HOMOLOGAÇÃO • SEM VALIDADE COMERCIAL` e não inclui QR code, verificação ou preços.
+
+**Compartilhamento**: em dispositivos com `navigator.canShare({files:[pdf]})`, Compartilhar arquivo permite escolher WhatsApp, e-mail ou outro app, com PDF anexado pelo sistema operacional. Botões WhatsApp e E-mail universais preparam uma mensagem e fazem o download do PDF; **não é possível incluir automaticamente o anexo em links `wa.me` ou `mailto:`**. O operador deve anexá-lo manualmente nesses casos. PDF é produzido no browser com jsPDF 2.5.2 e não é armazenado em um novo bucket ou banco.
+
+**Limitações antes da homologação**: verificar visualização em desktop e celular, margens/acentuação/fontes e compartilhamento nativo em aparelho real; revisar termos contratuais da garantia para uso comercial, revisar o desempenho e a segurança do carregamento CDN do jsPDF. O app é homologação, os dados são fictícios, e o envio a clientes reais não está autorizado nesta fase.
