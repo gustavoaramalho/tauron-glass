@@ -332,16 +332,16 @@ function renderCertificates(){
  }
 }
 function selectCertificate(row){
- certState.selected=row;certificateAlert('certificate-feedback','');
+ certState.selected=row;certificateAlert('certificate-feedback','');toggleShareMenu('selected',false);
  el('certificate-selected-title').textContent=row.numero+' — PDF de garantia';
  el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+row.pacote+' · Emitido em '+String(row.emitido_em).slice(0,10);
  show('certificate-actions',true);el('certificate-actions').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 async function fetchResultCertificate(serviceId){
- certState.result=null;certificateAlert('result-certificate-feedback','');
+ certState.result=null;certificateAlert('result-certificate-feedback','');toggleShareMenu('result',false);
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
- for(const id of ['result-download','result-native-share','result-whatsapp','result-email'])el(id).disabled=!valid;
+ for(const id of ['result-download','result-share','result-whatsapp','result-email'])el(id).disabled=!valid;
  if(valid){certState.result=data;certificateAlert('result-certificate-feedback','PDF disponível. O mesmo número poderá ser consultado no módulo Certificados.');}
  else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
 }
@@ -355,16 +355,6 @@ async function performCertificateAction(scope,action){
   if(action==='download'){
    pdfDownload(row);feedback(scope,'PDF gerado para download. O certificado mantém o número '+row.numero+'.');return;
   }
-  if(action==='share'){
-   const file=pdfFile(row);
-   if(navigator.share&&navigator.canShare?.({files:[file]})){
-    try{await navigator.share({files:[file],title:'Tauron Glass '+row.numero,text:'Certificado ilustrativo de homologação — sem validade comercial.'});feedback(scope,'Compartilhamento do arquivo solicitado no dispositivo.');}
-    catch(e){if(e.name!=='AbortError')throw e;}
-   }else{
-    pdfDownload(row);feedback(scope,'Seu navegador não permite compartilhar arquivos diretamente. O PDF foi preparado para download; anexe-o manualmente no aplicativo escolhido.');
-   }
-   return;
-  }
   if(action==='whatsapp'||action==='email'){
    // Browser URLs do not support attaching local PDFs. Generate/download the file first.
    pdfDownload(row);
@@ -376,13 +366,21 @@ async function performCertificateAction(scope,action){
   }
  }catch(e){feedback(scope,'Não foi possível gerar/compartilhar: '+e.message,true);}
 }
+function toggleShareMenu(scope,force){
+ const prefix=scope==='result'?'result':'certificate';
+ const target=prefix+'-share-options',btn=prefix+'-share';
+ const opening=force===undefined?el(target).classList.contains('hidden'):!!force;
+ show(target,opening);el(btn).setAttribute('aria-expanded',String(opening));
+}
+el('certificate-share').addEventListener('click',()=>toggleShareMenu('selected'));
+el('result-share').addEventListener('click',()=>toggleShareMenu('result'));
 el('home-certificates').addEventListener('click',loadCertificates);
 el('certificates-home').addEventListener('click',()=>section('home'));
 el('certificates-refresh').addEventListener('click',loadCertificates);
 el('certificates-search').addEventListener('input',renderCertificates);
 for(const [id,scope,action] of [
- ['certificate-download','selected','download'],['certificate-native-share','selected','share'],
+ ['certificate-download','selected','download'],
  ['certificate-whatsapp','selected','whatsapp'],['certificate-email','selected','email'],
- ['result-download','result','download'],['result-native-share','result','share'],
+ ['result-download','result','download'],
  ['result-whatsapp','result','whatsapp'],['result-email','result','email']
 ])el(id).addEventListener('click',()=>performCertificateAction(scope,action));
