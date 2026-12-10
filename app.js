@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
+import { certificatePdf, certificateFilename } from './certificate.js';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -11,7 +12,7 @@ const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
 function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
-function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
+function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
@@ -161,7 +162,7 @@ complemento_confirmado:false,observacoes:el('service-notes').value.trim()
 const {data,error:err}=await db.rpc('registrar_atendimento_tauron',{p:dto});
 if(err)throw Error('Registro recusado pelo Supabase: '+err.message);
 const box=el('service-result-data');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
-add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',data.data_aplicacao);add('Garantia até',data.garantia_ate);section('service-result');
+add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',data.data_aplicacao);add('Garantia até',data.garantia_ate);section('service-result');await fetchResultCertificate(data.servico_id);
 }catch(e){intakeError(e.message);}finally{intake.saving=false;el('service-save').disabled=false;}}
 el('new-service').addEventListener('click',intakeStart);
 el('service-back-catalog').addEventListener('click',()=>section('catalog'));
@@ -302,3 +303,86 @@ el('cleanup-abort').addEventListener('click',()=>{
 });
 el('cleanup-check').addEventListener('change',validateCleanupConfirmation);
 el('cleanup-submit').addEventListener('click',cleanupSelected);
+
+
+
+/* V0.7 — Certificados existentes: leitura segura, PDF, segunda via e compartilhamento */
+const certState={items:[],selected:null,result:null,loading:false};
+function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Documento de homologação sem validade comercial.';}
+function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
+async function loadCertificates(){
+ if(!state.admin){error('data-error','Operador sem permissão para consultar certificados.');return;}
+ clear('certificates-error');show('certificate-actions',false);section('certificates-panel');
+ const list=el('certificates-list');list.replaceChildren(node('p','Consultando certificados no Supabase…','muted'));
+ const {data,error:err}=await db.from('certificados_tauron_app').select('*').order('emitido_em',{ascending:false}).limit(150);
+ if(err){error('certificates-error','Falha ao consultar certificados: '+err.message);list.replaceChildren();return;}
+ certState.items=data||[];renderCertificates();
+}
+function renderCertificates(){
+ const q=norm(el('certificates-search').value),list=el('certificates-list');list.replaceChildren();
+ const matching=certState.items.filter(c=>norm(c.numero+' '+c.cliente_nome+' '+c.fabricante+' '+c.modelo+' '+c.data_aplicacao).includes(q));
+ if(!matching.length){list.append(node('p','Nenhum certificado ativo encontrado.','muted'));return;}
+ for(const c of matching){
+  const card=node('div','','history-service-card');
+  const top=node('div','','history-line');top.append(node('strong',c.numero),node('span','Emitido no Supabase','active-label'));card.append(top);
+  card.append(node('p',c.cliente_nome+' · '+c.fabricante+' '+c.modelo,'gold'));
+  card.append(node('p','Aplicação: '+c.data_aplicacao+' · Garantia até: '+(c.garantia_ate||'não informado'),'muted'));
+  const b=node('button','Abrir certificado / Segunda via','outline');b.type='button';b.addEventListener('click',()=>selectCertificate(c));card.append(b);
+  list.append(card);
+ }
+}
+function selectCertificate(row){
+ certState.selected=row;certificateAlert('certificate-feedback','');
+ el('certificate-selected-title').textContent=row.numero+' — PDF de garantia';
+ el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+row.pacote+' · Emitido em '+String(row.emitido_em).slice(0,10);
+ show('certificate-actions',true);el('certificate-actions').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+async function fetchResultCertificate(serviceId){
+ certState.result=null;certificateAlert('result-certificate-feedback','');
+ const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
+ const valid=!!data&&!err;
+ for(const id of ['result-download','result-native-share','result-whatsapp','result-email'])el(id).disabled=!valid;
+ if(valid){certState.result=data;certificateAlert('result-certificate-feedback','PDF disponível. O mesmo número poderá ser consultado no módulo Certificados.');}
+ else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
+}
+function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
+function pdfFile(row){const blob=certificatePdf(row).output('blob');return new File([blob],certificateFilename(row),{type:'application/pdf'});}
+function pdfDownload(row){certificatePdf(row).save(certificateFilename(row));}
+function feedback(scope,msg,bad=false){certificateAlert(scope==='result'?'result-certificate-feedback':'certificate-feedback',msg,bad);}
+async function performCertificateAction(scope,action){
+ try{
+  const row=certificateRow(scope);
+  if(action==='download'){
+   pdfDownload(row);feedback(scope,'PDF gerado para download. O certificado mantém o número '+row.numero+'.');return;
+  }
+  if(action==='share'){
+   const file=pdfFile(row);
+   if(navigator.share&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file],title:'Tauron Glass '+row.numero,text:'Certificado ilustrativo de homologação — sem validade comercial.'});feedback(scope,'Compartilhamento do arquivo solicitado no dispositivo.');}
+    catch(e){if(e.name!=='AbortError')throw e;}
+   }else{
+    pdfDownload(row);feedback(scope,'Seu navegador não permite compartilhar arquivos diretamente. O PDF foi preparado para download; anexe-o manualmente no aplicativo escolhido.');
+   }
+   return;
+  }
+  if(action==='whatsapp'||action==='email'){
+   // Browser URLs do not support attaching local PDFs. Generate/download the file first.
+   pdfDownload(row);
+   const msg='Segue o certificado '+row.numero+' da Tauron Glass. Documento fictício de homologação, sem validade comercial. Anexar o PDF baixado nesta mensagem.';
+   const url=action==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(msg):
+    'mailto:?subject='+encodeURIComponent('Tauron Glass - Certificado '+row.numero)+'&body='+encodeURIComponent(msg);
+   const windowRef=window.open(url,'_blank','noopener,noreferrer');
+   feedback(scope,'PDF preparado para download e '+(action==='whatsapp'?'WhatsApp':'e-mail')+' solicitado. Anexe o PDF manualmente; o navegador não adiciona anexos automaticamente.'+(windowRef?'':' Caso a nova janela não abra, verifique o bloqueador de pop-ups.'));
+  }
+ }catch(e){feedback(scope,'Não foi possível gerar/compartilhar: '+e.message,true);}
+}
+el('home-certificates').addEventListener('click',loadCertificates);
+el('certificates-home').addEventListener('click',()=>section('home'));
+el('certificates-refresh').addEventListener('click',loadCertificates);
+el('certificates-search').addEventListener('input',renderCertificates);
+for(const [id,scope,action] of [
+ ['certificate-download','selected','download'],['certificate-native-share','selected','share'],
+ ['certificate-whatsapp','selected','whatsapp'],['certificate-email','selected','email'],
+ ['result-download','result','download'],['result-native-share','result','share'],
+ ['result-whatsapp','result','whatsapp'],['result-email','result','email']
+])el(id).addEventListener('click',()=>performCertificateAction(scope,action));
