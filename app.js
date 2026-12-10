@@ -249,7 +249,7 @@ async function openCleanup(item){
   serviceHistoryState.cleanupTarget=item;serviceHistoryState.cleanupPreview=null;
   clear('history-message');clear('history-success');show('cancel-box',false);
   el('cleanup-target').textContent=(item.certificado_numero||'Sem número')+' — '+item.fabricante+' '+item.modelo;
-  el('cleanup-phrase').value='';el('cleanup-check').checked=false;
+  el('cleanup-check').checked=false;
   el('cleanup-required').textContent='Conferindo dependências no Supabase…';
   el('cleanup-preview').replaceChildren();el('cleanup-submit').disabled=true;
   show('cleanup-box',true);el('cleanup-box').scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -269,22 +269,19 @@ async function openCleanup(item){
   row('Cadastro do cliente',data.excluir_cliente?'Será apagado (não compartilhado)':'Será mantido (compartilhado)');
   row('Certificado','Já excluído no cancelamento');
   row('Sequencial',data.numero+' continuará reservado');
-  el('cleanup-required').textContent='Digite exatamente: EXCLUIR '+data.numero;
+  el('cleanup-required').textContent='Marque o checkbox para autorizar a exclusão definitiva. O número '+data.numero+' permanecerá reservado.';
   validateCleanupConfirmation();
 }
 function validateCleanupConfirmation(){
   const p=serviceHistoryState.cleanupPreview;
-  el('cleanup-submit').disabled=serviceHistoryState.cleaning||!p?.pode_excluir||
-    el('cleanup-phrase').value.trim()!=='EXCLUIR '+p.numero||
-    !el('cleanup-check').checked;
+  el('cleanup-submit').disabled=serviceHistoryState.cleaning||!p?.pode_excluir||!el('cleanup-check').checked;
 }
 async function cleanupSelected(){
   if(serviceHistoryState.cleaning||!serviceHistoryState.cleanupTarget||
      !serviceHistoryState.cleanupPreview?.pode_excluir||el('cleanup-submit').disabled)return;
   const item=serviceHistoryState.cleanupTarget;
   const confirm='EXCLUIR '+serviceHistoryState.cleanupPreview.numero;
-  if(el('cleanup-phrase').value.trim()!==confirm||!el('cleanup-check').checked)return;
-  if(!window.confirm('Exclusão definitiva dos dados fictícios de '+serviceHistoryState.cleanupPreview.numero+'? Esta operação não poderá ser desfeita.'))return;
+  if(!el('cleanup-check').checked)return;
   serviceHistoryState.cleaning=true;el('cleanup-submit').disabled=true;clear('history-message');
   const {data,error:err}=await db.rpc('limpar_atendimento_homologacao_tauron',{
     p_servico_id:item.id,p_confirmacao:confirm
@@ -303,6 +300,5 @@ async function cleanupSelected(){
 el('cleanup-abort').addEventListener('click',()=>{
   serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;show('cleanup-box',false);
 });
-el('cleanup-phrase').addEventListener('input',validateCleanupConfirmation);
 el('cleanup-check').addEventListener('change',validateCleanupConfirmation);
 el('cleanup-submit').addEventListener('click',cleanupSelected);
