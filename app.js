@@ -373,6 +373,7 @@ el('cleanup-submit').addEventListener('click',cleanupSelected);
 
 /* V0.7 — Certificados existentes: leitura segura, PDF, segunda via e compartilhamento */
 const certState={items:[],selected:null,result:null,loading:false,masterBytes:null,masterPromise:null,masterChecked:false};
+const certShareCache={files:new Map(),pending:new Map()};
 function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Documento de homologação sem validade comercial.';}
 function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
 async function loadCertificates(){
@@ -401,14 +402,22 @@ function selectCertificate(row){
  el('certificate-selected-title').textContent=row.numero+' — PDF de garantia';
  el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+row.pacote+' · Emitido em '+String(row.emitido_em).slice(0,10);
  show('certificate-actions',true);el('certificate-actions').scrollIntoView({block:'nearest',behavior:'smooth'});
+ prepareShareForScreen('selected',row);
 }
 async function fetchResultCertificate(serviceId){
  certState.result=null;certificateAlert('result-certificate-feedback','');toggleShareMenu('result',false);
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
  for(const id of ['result-download','result-share','result-whatsapp','result-email'])el(id).disabled=!valid;
- if(valid){certState.result=data;try{await archiveCertificateOnce(data);certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase. Baixar e compartilhar usarão sempre este mesmo arquivo.');}catch(e){certificateAlert('result-certificate-feedback','Atendimento e número preservados, porém o PDF ainda não foi arquivado: '+e.message+' Você pode tentar novamente pelo botão Baixar PDF ou no módulo Certificados de garantia, sem criar outro atendimento.',true);}}
- else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
+ if(valid){
+  certState.result=data;
+  try{
+   await prepareShareFile(data);
+   certificateAlert('result-certificate-feedback','PDF oficial armazenado no Supabase e preparado para compartilhar como anexo, sem download manual.');
+  }catch(e){
+   certificateAlert('result-certificate-feedback','Atendimento e número preservados. Não foi possível preparar o PDF: '+e.message+'. Consulte Certificados de garantia para tentar novamente.',true);
+  }
+ }else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse Certificados para tentar novamente.',true);
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
 const CERT_BUCKET='tauron-certificados';
@@ -485,6 +494,36 @@ async function pdfFile(row){
  const blob=await archiveCertificateOnce(row);
  return new File([blob],certificateFilename(row),{type:'application/pdf'});
 }
+// Pré-carrega o PDF original ANTES do clique. navigator.share exige uma ação
+// direta do operador; aguardar a rede no clique perde essa autorização no celular.
+function prepareShareFile(row){
+ if(!row?.id||row.situacao!=='ATIVO')return Promise.reject(Error('Certificado indisponível para compartilhamento.'));
+ if(certShareCache.files.has(row.id))return Promise.resolve(certShareCache.files.get(row.id));
+ if(certShareCache.pending.has(row.id))return certShareCache.pending.get(row.id);
+ const task=pdfFile(row).then(file=>{
+  if(file.size<1000)throw Error('PDF arquivado vazio.');
+  certShareCache.files.set(row.id,file);
+  return file;
+ }).finally(()=>certShareCache.pending.delete(row.id));
+ certShareCache.pending.set(row.id,task);
+ return task;
+}
+function shareButtonIds(scope){
+ return scope==='result'?['result-whatsapp','result-email']:['certificate-whatsapp','certificate-email'];
+}
+function prepareShareForScreen(scope,row){
+ for(const id of shareButtonIds(scope))el(id).disabled=true;
+ feedback(scope,'Preparando o PDF do certificado para envio, sem download manual…');
+ prepareShareFile(row).then(()=>{
+  if(certificateRowOrNull(scope)?.id!==row.id)return;
+  for(const id of shareButtonIds(scope))el(id).disabled=false;
+  feedback(scope,'PDF preparado. Escolha WhatsApp ou E-mail; no celular, selecione o aplicativo na janela de compartilhamento do sistema.');
+ }).catch(e=>{
+  if(certificateRowOrNull(scope)?.id!==row.id)return;
+  feedback(scope,'Não foi possível preparar o arquivo para envio: '+e.message,true);
+ });
+}
+function certificateRowOrNull(scope){return scope==='result'?certState.result:certState.selected;}
 async function pdfDownload(row){
  const blob=await archiveCertificateOnce(row);
  const url=URL.createObjectURL(blob);
@@ -495,22 +534,45 @@ async function pdfDownload(row){
  }finally{setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }
 function feedback(scope,msg,bad=false){certificateAlert(scope==='result'?'result-certificate-feedback':'certificate-feedback',msg,bad);}
-async function performCertificateAction(scope,action){
+function performCertificateAction(scope,action){
+ let row;
+ try{row=certificateRow(scope);}catch(e){feedback(scope,e.message,true);return;}
+ if(action==='download'){
+  pdfDownload(row).then(()=>feedback(scope,'PDF recuperado do Supabase. O número '+row.numero+' permanece inalterado.'))
+   .catch(e=>feedback(scope,'Não foi possível baixar o PDF: '+e.message,true));
+  return;
+ }
+ if(action!=='whatsapp'&&action!=='email')return;
+ const file=certShareCache.files.get(row.id);
+ if(!file){feedback(scope,'O certificado ainda está sendo preparado. Após a mensagem de confirmação, tente compartilhar novamente.',true);return;}
+ const appName=action==='whatsapp'?'WhatsApp':'o aplicativo de e-mail';
+ // Não recorrer a wa.me / mailto: esses links NÃO enviam anexos.
+ // O seletor nativo permite enviar o File diretamente ao app escolhido.
+ if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'){
+  feedback(scope,'Este navegador não oferece compartilhamento de PDF como anexo. Não abrimos uma mensagem sem o arquivo. Tente abrir o app no celular com compartilhamento nativo; no computador é necessária uma integração de envio específica.',true);
+  return;
+ }
+ let allowed=false;
+ try{allowed=navigator.canShare({files:[file]});}catch(e){allowed=false;}
+ if(!allowed){
+  feedback(scope,'Este dispositivo não permite compartilhar este PDF como anexo pelo navegador. Nenhuma mensagem sem arquivo foi aberta.',true);
+  return;
+ }
  try{
-  const row=certificateRow(scope);
-  if(action==='download'){
-   await pdfDownload(row);feedback(scope,'PDF recuperado do arquivo privado do Supabase, preservando o número '+row.numero+'.');return;
-  }
-  if(action==='whatsapp'||action==='email'){
-   // Browser URLs do not support attaching local PDFs. Download the stored PDF first.
-   await pdfDownload(row);
-   const msg='Segue o certificado '+row.numero+' da Tauron Glass. Documento fictício de homologação, sem validade comercial. Anexar o PDF baixado nesta mensagem.';
-   const url=action==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(msg):
-    'mailto:?subject='+encodeURIComponent('Tauron Glass - Certificado '+row.numero)+'&body='+encodeURIComponent(msg);
-   window.open(url,'_blank','noopener,noreferrer');
-   feedback(scope,'PDF preparado para download e '+(action==='whatsapp'?'WhatsApp':'e-mail')+' solicitado. Anexe o PDF manualmente; o navegador não adiciona anexos automaticamente. Se a nova janela não abrir, verifique o bloqueador de pop-ups.');
-  }
- }catch(e){feedback(scope,'Não foi possível gerar/compartilhar: '+e.message,true);}
+  // Chamar IMEDIATAMENTE no clique, antes de qualquer await ou consulta.
+  const promise=navigator.share({
+   files:[file],
+   title:'Certificado Tauron Glass '+row.numero,
+   text:'Certificado Tauron Glass '+row.numero+' — homologação, sem validade comercial.'
+  });
+  feedback(scope,'Na janela de compartilhamento, escolha '+appName+'. O arquivo PDF já foi incluído como anexo.');
+  promise.then(()=>{
+   feedback(scope,'Arquivo entregue ao compartilhamento do dispositivo. Confirme o destinatário e o envio no aplicativo escolhido.');
+  }).catch(e=>{
+   if(e?.name==='AbortError'){feedback(scope,'Compartilhamento cancelado. O certificado permanece arquivado no Supabase.');return;}
+   feedback(scope,'Não foi possível compartilhar o PDF com anexo: '+(e.message||e.name||'erro desconhecido'),true);
+  });
+ }catch(e){feedback(scope,'Não foi possível abrir o compartilhamento com anexo: '+(e.message||e.name||'erro desconhecido'),true);}
 }
 function toggleShareMenu(scope,force){
  const prefix=scope==='result'?'result':'certificate';
