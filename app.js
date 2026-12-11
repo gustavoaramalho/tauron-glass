@@ -360,11 +360,24 @@ async function officialMasterBytes(){
  if(certState.masterBytes)return certState.masterBytes;
  if(!certState.masterPromise){
   certState.masterPromise=(async()=>{
-   const {officialMasterBase64}=await import('./approved-master.js?v=01');
-   const decoded=atob(officialMasterBase64);
-   const bytes=new Uint8Array(decoded.length);
-   for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
-   await verifyOfficialTemplate(bytes);
+   let bytes=null;
+   // Preferir o PDF original aprovado já armazenado privadamente no Supabase.
+   try{
+    if(await archiveExists('homologacao/modelo-oficial.pdf')){
+     const original=await fetchStoredCertificate('homologacao/modelo-oficial.pdf');
+     const originalBytes=new Uint8Array(await original.arrayBuffer());
+     await verifyOfficialTemplate(originalBytes);
+     bytes=originalBytes;
+    }
+   }catch(e){console.warn('Modelo original no Supabase indisponível; usando cópia oficial incorporada.',e);}
+   // O modelo oficial também está dentro do app: nenhuma ação manual necessária.
+   if(!bytes){
+    const {officialMasterBase64}=await import('./approved-master.js?v=01');
+    const decoded=atob(officialMasterBase64);
+    bytes=new Uint8Array(decoded.length);
+    for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+    await verifyOfficialTemplate(bytes);
+   }
    certState.masterBytes=bytes;
    return bytes;
   })().catch(e=>{certState.masterPromise=null;throw e;});
