@@ -1,4 +1,4 @@
-import { certificateLogo } from './certificate-logo.js';
+import { certificateLogo } from './certificate-logo.js?v=02';
 
 const C={ivory:[250,247,239],ink:[37,34,28],gold:[167,123,46],light:[232,224,205],gray:[107,102,94]};
 const packages={
@@ -31,6 +31,12 @@ function bullets(pdf,lines,x,y,w,sz=8.3){
  for(const l of lines){y=paragraph(pdf,'- '+l,x,y,w,sz,3.8)+1.2;}
  return y;
 }
+function placeOfficialLogo(pdf,centerX,topY,maxWidth,maxHeight){
+ const image=pdf.getImageProperties(certificateLogo);
+ const scale=Math.min(maxWidth/image.width,maxHeight/image.height);
+ const width=image.width*scale,height=image.height*scale;
+ pdf.addImage(certificateLogo,'JPEG',centerX-width/2,topY,width,height);
+}
 export function certificateFilename(row){return 'Tauron_Glass_'+ptext(row?.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'_HOMOLOGACAO.pdf';}
 export function certificatePdf(row){
  const ctor=window.jspdf?.jsPDF;
@@ -40,7 +46,7 @@ export function certificatePdf(row){
  const pdf=new ctor({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:'Tauron Glass - '+row.numero,subject:'Certificado ilustrativo de homologação',author:'Tauron Glass'});
  ivory(pdf);
- pdf.addImage(certificateLogo,'JPEG',88.5,11,33,39);
+ placeOfficialLogo(pdf,105,11,35,35);
  pdf.setFont('helvetica','italic');pdf.setFontSize(10);pdf.setTextColor(...C.gold);
  pdf.text('Uma força da natureza.',105,54,{align:'center'});
  pdf.setTextColor(...C.ink);pdf.setFont('helvetica','bold');pdf.setFontSize(17);
@@ -76,7 +82,7 @@ export function certificatePdf(row){
  watermark(pdf);footer(pdf,1);
 
  pdf.addPage();ivory(pdf);
- pdf.addImage(certificateLogo,'JPEG',95,7,20,24);
+ placeOfficialLogo(pdf,105,7,20,20);
  pdf.setFont('helvetica','normal');pdf.setFontSize(8.3);pdf.setTextColor(...C.gray);pdf.text('Nº '+row.numero,192,15,{align:'right'});
  pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.setTextColor(...C.ink);pdf.text('TERMO DE GARANTIA',105,36,{align:'center'});
  pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(...C.gold);pdf.text('Proteção invisível | Garantia de 6 meses',105,43,{align:'center'});
