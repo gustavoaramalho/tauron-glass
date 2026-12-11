@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.9</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.10</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -72,6 +72,12 @@
 <div id="history-message" class="message error hidden" role="alert"></div>
 <div id="history-success" class="message success-msg hidden" role="status"></div>
 <div id="history-summary" class="statline"></div>
+<div id="orphan-cleanup" class="details hidden">
+<h3>Arquivos de certificados excluídos</h3>
+<p id="orphan-preview" class="muted"></p>
+<label class="confirm"><input id="orphan-check" type="checkbox"> Confirmo a exclusão definitiva dos PDFs que não possuem certificado ativo, preservando o modelo oficial.</label>
+<button id="orphan-delete" class="danger-btn" type="button" disabled>Excluir PDFs órfãos</button>
+</div>
 <div id="service-history-list" class="history-services"></div>
 <div id="cancel-box" class="details hidden">
 <h3>Cancelar atendimento</h3><p id="cancel-target"></p>
@@ -142,6 +148,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" aria-expanded="false" aria-controls="result-share-options">Compartilhar</button></div><div id="result-share-options" class="share-submenu hidden"><button id="result-whatsapp" class="outline" type="button">WhatsApp</button><button id="result-email" class="outline" type="button">E-mail</button></div><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.7.9 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=21"></script>
+<footer>TAURON GLASS · V0.7.10 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=22"></script>
 </body></html>
