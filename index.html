@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
 <meta name="description" content="App Tauron Glass — gestão de aparelhos">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=11">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=12">
 <title>Tauron Glass | Gestão de aparelhos</title>
 </head><body>
 <header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.22</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.23</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -26,6 +26,7 @@
 <button id="home-certificates" class="outline" type="button">Certificados de garantia</button>
 <button id="home-dashboard" class="outline hidden" type="button">Painel Gerencial</button>
 <button id="home-clients" class="outline hidden" type="button">Clientes</button>
+<button id="home-post-sale" class="outline hidden" type="button">Pós-venda</button>
 </div>
 </section>
 <section id="catalog" class="hidden"><button id="catalog-home" class="outline" type="button">← Menu principal</button>
@@ -70,6 +71,58 @@
 
 
 
+
+<section id="post-sale-panel" class="panel hidden">
+<button id="post-sale-home" class="outline" type="button">← Menu Principal</button>
+<h2>Pós-venda</h2>
+<p class="muted">Acompanhamento das aplicações próximas de completar 12 meses, a partir de 30 dias antes. Somente clientes com autorização válida para contato. Nenhuma mensagem é enviada automaticamente.</p>
+<div class="dashboard-kpis post-sale-kpis">
+<div class="dashboard-kpi"><span>Elegíveis para contato</span><strong id="post-sale-count-eligible">0</strong></div>
+<div class="dashboard-kpi"><span>Próximos da janela</span><strong id="post-sale-count-upcoming">0</strong></div>
+<div class="dashboard-kpi"><span>Já contatados</span><strong id="post-sale-count-completed">0</strong></div>
+</div>
+<div class="post-sale-toolbar">
+<p id="post-sale-today" class="muted" role="status"></p>
+<button id="post-sale-refresh" class="outline" type="button">Atualizar pós-venda</button>
+</div>
+<div id="post-sale-error" class="message error hidden" role="alert"></div>
+<div id="post-sale-success" class="message success-msg hidden" role="status"></div>
+<div class="post-sale-tabs" role="group" aria-label="Filtrar etapa de pós-venda">
+<button id="post-sale-tab-eligible" class="outline" type="button">Elegíveis</button>
+<button id="post-sale-tab-upcoming" class="outline" type="button">Próximos</button>
+<button id="post-sale-tab-completed" class="outline" type="button">Contatados</button>
+</div>
+<div id="post-sale-list" class="history-services" aria-live="polite"></div>
+<div id="post-sale-log-box" class="details hidden">
+<h3>Registrar contato realizado</h3>
+<p id="post-sale-target" class="muted"></p>
+<p class="message warning">Abrir o WhatsApp não confirma que a mensagem foi enviada. Registre um contato somente depois que ele tiver ocorrido.</p>
+<label>Canal utilizado
+<select id="post-sale-channel">
+<option value="whatsapp">WhatsApp</option>
+<option value="telefone">Telefone</option>
+<option value="email">E-mail</option>
+<option value="outro">Outro canal</option>
+</select></label>
+<label>Resultado do contato
+<select id="post-sale-result">
+<option value="mensagem_enviada">Mensagem enviada</option>
+<option value="cliente_respondeu">Cliente respondeu</option>
+<option value="sem_resposta">Contato realizado, sem resposta</option>
+<option value="interessado">Cliente demonstrou interesse</option>
+<option value="nao_interessado">Cliente não demonstrou interesse</option>
+</select></label>
+<label>Observações (opcional)
+<textarea id="post-sale-notes" rows="3" maxlength="500" placeholder="Registre informações relevantes do atendimento"></textarea></label>
+<label class="confirm"><input type="checkbox" id="post-sale-confirm"> Confirmo que realizei o contato indicado e que as informações registradas são verdadeiras.</label>
+<div id="post-sale-log-error" class="message error hidden" role="alert"></div>
+<div class="client-actions">
+<button id="post-sale-log-save" class="gold-button" type="button" disabled>Confirmar e registrar contato</button>
+<button id="post-sale-log-cancel" class="outline" type="button">Cancelar</button>
+</div>
+</div>
+<p class="muted note">O histórico de contatos permanece no Supabase. Para corrigir uma autorização de contato, utilize os controles administrativos do cadastro; este módulo não concede autorização automaticamente.</p>
+</section>
 <section id="clients-panel" class="panel hidden">
 <button id="clients-home" class="outline" type="button">← Menu Principal</button>
 <h2>Clientes</h2>
@@ -212,6 +265,7 @@
 <p id="service-cost-estimate" class="muted"></p></section>
 <section id="service-step-4" class="service-step hidden"><h3>4. Cliente e identificação</h3><form id="service-client-form" onsubmit="return false;">
 <div class="form-grid"><label>Nome completo<input id="service-customer" autocomplete="off" maxlength="180" required></label><label>Telefone<input id="service-phone" type="tel" placeholder="(66) 90000-0000" maxlength="24" required></label>
+<label>E-mail (opcional)<input id="service-email" type="email" autocomplete="off" maxlength="254" placeholder="nome@exemplo.com"></label>
 <label>Identificador do aparelho<select id="service-id-type"><option value="">Não informado</option><option value="IMEI">IMEI</option><option value="SERIAL">Número de série</option></select></label>
 <label id="service-identifier-row" class="hidden">Número informado<input id="service-id-value" maxlength="100"></label></div>
 <label id="service-verify-row" class="confirm hidden"><input id="service-id-verified" type="checkbox"> Conferi fisicamente o identificador informado.</label>
@@ -248,7 +302,7 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 
 </section></main>
-<footer>TAURON GLASS · V0.7.22 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<footer>TAURON GLASS · V0.7.23 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=33"></script>
+<script type="module" src="./app.js?v=34"></script>
 </body></html>
