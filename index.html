@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
 <meta name="description" content="App Tauron Glass — gestão de aparelhos">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=10">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=11">
 <title>Tauron Glass | Gestão de aparelhos</title>
 </head><body>
 <header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.20</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.21</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -25,6 +25,7 @@
 <button id="home-history" class="outline" type="button">Histórico de atendimentos</button>
 <button id="home-certificates" class="outline" type="button">Certificados de garantia</button>
 <button id="home-dashboard" class="outline hidden" type="button">Painel Gerencial</button>
+<button id="home-clients" class="outline hidden" type="button">Clientes</button>
 </div>
 </section>
 <section id="catalog" class="hidden"><button id="catalog-home" class="outline" type="button">← Menu principal</button>
@@ -68,6 +69,59 @@
 <section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
 
 
+
+<section id="clients-panel" class="panel hidden">
+<button id="clients-home" class="outline" type="button">← Menu Principal</button>
+<h2>Clientes</h2>
+<p class="muted">Localize clientes já cadastrados para consultar seus atendimentos ou atualizar nome, telefone e e-mail. Somente homologação.</p>
+<label>Pesquisar cliente
+<input id="clients-search" type="search" placeholder="Nome, telefone ou e-mail" autocomplete="off" maxlength="120">
+</label>
+<div class="admin-actions">
+<button id="clients-refresh" class="outline" type="button">Atualizar clientes</button>
+</div>
+<div id="clients-error" class="message error hidden" role="alert"></div>
+<p id="clients-count" class="muted" role="status"></p>
+<div id="clients-list" class="history-services"></div>
+<div id="clients-selected" class="details hidden">
+<h3 id="clients-selected-name">Cliente selecionado</h3>
+<div id="clients-selected-data" class="client-summary"></div>
+<div class="client-actions">
+<button id="clients-show-history" class="gold-button" type="button">Consultar histórico de atendimentos</button>
+<button id="clients-edit" class="outline" type="button">Editar dados cadastrais</button>
+</div>
+<div id="clients-detail-error" class="message error hidden" role="alert"></div>
+<div id="clients-history" class="hidden">
+<h3>Histórico de atendimentos</h3>
+<div id="clients-history-list" class="history-services"></div>
+<button id="clients-history-back" class="outline" type="button">← Voltar aos dados do cliente</button>
+</div>
+<div id="clients-edit-box" class="hidden">
+<h3>Editar cadastro</h3>
+<form id="clients-edit-form" novalidate>
+<label>Nome completo<input id="clients-name" type="text" minlength="3" maxlength="180" autocomplete="off" required></label>
+<label>Telefone de contato<input id="clients-phone" type="tel" maxlength="24" inputmode="tel" placeholder="(66) 90000-0000" required></label>
+<label>E-mail (opcional)<input id="clients-email" type="email" maxlength="254" autocomplete="off" placeholder="nome@exemplo.com"></label>
+<p class="muted note">A alteração atualiza somente o cadastro do cliente. Certificados já emitidos e registros históricos não serão reescritos.</p>
+<div id="clients-edit-error" class="message error hidden" role="alert"></div>
+<div class="client-actions">
+<button id="clients-review" class="gold-button" type="submit">Conferir alterações</button>
+<button id="clients-edit-cancel" class="outline" type="button">Cancelar edição</button>
+</div>
+</form>
+<div id="clients-edit-review" class="hidden">
+<h3>Confirmar alterações</h3>
+<div id="clients-edit-diff" class="service-review"></div>
+<label class="confirm"><input id="clients-edit-confirm" type="checkbox"> Conferi os dados e autorizo atualizar o cadastro deste cliente.</label>
+<div class="client-actions">
+<button id="clients-save" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button>
+<button id="clients-back-edit" class="outline" type="button">← Corrigir dados</button>
+</div>
+</div>
+</div>
+<div id="clients-success" class="message success-msg hidden" role="status"></div>
+</div>
+</section>
 <section id="management-dashboard" class="panel hidden">
 <button id="dashboard-home" class="outline" type="button">← Menu Principal</button>
 <h2>Painel Gerencial</h2>
@@ -194,7 +248,7 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 
 </section></main>
-<footer>TAURON GLASS · V0.7.20 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<footer>TAURON GLASS · V0.7.21 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=32"></script>
+<script type="module" src="./app.js?v=33"></script>
 </body></html>
