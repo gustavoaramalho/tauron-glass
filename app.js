@@ -1148,6 +1148,7 @@ async function postSaleSave(){
  }
 }
 el('home-post-sale').addEventListener('click',postSaleLoad);
+el('clients-post-sale').addEventListener('click',()=>{if(clientState.saving){error('clients-edit-error','Aguarde a conclusão da edição antes de abrir o pós-venda.');return;}postSaleLoad();});
 el('post-sale-home').addEventListener('click',()=>{
  if(postSaleState.saving){error('post-sale-log-error','Aguarde a gravação do contato antes de sair.');return;}
  postSaleState.request++;postSaleState.selected=null;section('home');
