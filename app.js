@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { certificatePdf, certificateFilename } from './certificate.js?v=03';
+import { certificatePdf, certificateFilename } from './certificate.js?v=04';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -346,18 +346,18 @@ async function fetchResultCertificate(serviceId){
  else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
-function pdfFile(row){const blob=certificatePdf(row).output('blob');return new File([blob],certificateFilename(row),{type:'application/pdf'});}
-function pdfDownload(row){certificatePdf(row).save(certificateFilename(row));}
+async function pdfFile(row){const pdf=await certificatePdf(row);const blob=pdf.output('blob');return new File([blob],certificateFilename(row),{type:'application/pdf'});}
+async function pdfDownload(row){const pdf=await certificatePdf(row);pdf.save(certificateFilename(row));}
 function feedback(scope,msg,bad=false){certificateAlert(scope==='result'?'result-certificate-feedback':'certificate-feedback',msg,bad);}
 async function performCertificateAction(scope,action){
  try{
   const row=certificateRow(scope);
   if(action==='download'){
-   pdfDownload(row);feedback(scope,'PDF gerado para download. O certificado mantém o número '+row.numero+'.');return;
+   await pdfDownload(row);feedback(scope,'PDF gerado para download. O certificado mantém o número '+row.numero+'.');return;
   }
   if(action==='whatsapp'||action==='email'){
    // Browser URLs do not support attaching local PDFs. Generate/download the file first.
-   pdfDownload(row);
+   await pdfDownload(row);
    const msg='Segue o certificado '+row.numero+' da Tauron Glass. Documento fictício de homologação, sem validade comercial. Anexar o PDF baixado nesta mensagem.';
    const url=action==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(msg):
     'mailto:?subject='+encodeURIComponent('Tauron Glass - Certificado '+row.numero)+'&body='+encodeURIComponent(msg);
