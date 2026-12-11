@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.5</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.6</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -118,7 +118,15 @@
 <section id="certificates-panel" class="panel hidden">
 <button id="certificates-home" class="outline" type="button">← Menu principal</button>
 <h2>Certificados de garantia</h2>
-<p class="muted">Consulte e gere a primeira via ou segunda via em PDF. O número é recuperado do Supabase; nunca é gerado um novo sequencial.</p>
+<p class="muted">Os PDFs são arquivados no Supabase uma única vez. Downloads, compartilhamento e segundas vias recuperam o mesmo arquivo.</p>
+<div id="certificate-master-setup" class="details hidden">
+<h3>Configurar modelo oficial de certificado</h3>
+<p id="certificate-master-status" class="muted">Verificando modelo oficial…</p>
+<p class="muted">O PDF oficial aprovado precisa ser cadastrado uma única vez. Selecione o arquivo <strong>Tauron_Glass_Certificado_e_Garantia - Aprovado.pdf</strong>. A conferência de integridade impede utilizar outro modelo.</p>
+<label>Arquivo PDF aprovado<input id="certificate-master-file" type="file" accept=".pdf,application/pdf"></label>
+<button id="certificate-master-upload" class="outline" type="button" disabled>Registrar modelo PDF oficial</button>
+</div>
+<div id="certificate-archive-status" class="message hidden" role="status"></div>
 <label>Pesquisar número, cliente ou aparelho<input id="certificates-search" type="search" placeholder="Ex.: TG-2026-0001 ou iPhone 17"></label>
 <button id="certificates-refresh" class="outline" type="button">Atualizar lista</button>
 <div id="certificates-error" class="message error hidden" role="alert"></div>
@@ -141,6 +149,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" aria-expanded="false" aria-controls="result-share-options">Compartilhar</button></div><div id="result-share-options" class="share-submenu hidden"><button id="result-whatsapp" class="outline" type="button">WhatsApp</button><button id="result-email" class="outline" type="button">E-mail</button></div><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.7.5 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>\n<script type="module" src="./app.js?v=17"></script>
+<footer>TAURON GLASS · V0.7.6 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=18"></script>
 </body></html>
