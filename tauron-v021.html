@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
+<meta name="description" content="App Tauron Glass — gestão de aparelhos">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=11">
+<title>Tauron Glass | Gestão de aparelhos</title>
+</head><body>
+<header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
+<main class="content">
+<section id="signin" class="login-card">
+<p class="eyebrow">ACESSO RESTRITO</p><h1>Bem-vindo à Tauron Glass</h1><p>Entre com sua conta autorizada no Supabase.</p>
+<form id="login-form"><label>E-mail<input id="email" type="email" autocomplete="username" required></label><label>Senha<input id="password" type="password" autocomplete="current-password" required minlength="6"></label><button id="login-submit" class="gold-button" type="submit">Entrar</button></form>
+<p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
+</section>
+<section id="workspace" class="hidden">
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.21</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
+<div id="data-error" class="message error hidden" role="alert"></div>
+<section id="home" class="panel">
+<h2>Menu principal</h2><p class="muted">Selecione o módulo para gerenciar a Tauron Glass.</p>
+<div class="home-grid">
+<button id="home-service" class="gold-button" type="button">+ Novo atendimento</button>
+<button id="home-catalog" class="outline" type="button">Aparelhos e preços</button>
+<button id="home-history" class="outline" type="button">Histórico de atendimentos</button>
+<button id="home-certificates" class="outline" type="button">Certificados de garantia</button>
+<button id="home-dashboard" class="outline hidden" type="button">Painel Gerencial</button>
+<button id="home-clients" class="outline hidden" type="button">Clientes</button>
+</div>
+</section>
+<section id="catalog" class="hidden"><button id="catalog-home" class="outline" type="button">← Menu principal</button>
+<div id="admin-actions" class="admin-actions hidden"><button id="new-service" class="gold-button" type="button">+ Novo atendimento</button><button id="new-model" class="outline" type="button">+ Cadastrar aparelho</button></div>
+<div class="searchbar"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Pesquisar marca ou modelo" placeholder="Pesquisar marca ou modelo"></div>
+<div id="filters" class="filters" role="group" aria-label="Filtrar fabricante"><button type="button" data-brand="Todas" class="active">Todas</button><button type="button" data-brand="Apple">Apple</button><button type="button" data-brand="Motorola">Motorola</button><button type="button" data-brand="Samsung">Samsung</button></div>
+<div id="model-list" class="model-list"></div><section id="details" class="details hidden" aria-live="polite"></section>
+</section>
+<section id="editor" class="panel hidden"><button id="editor-back" class="outline" type="button">← Voltar</button><h2 id="editor-title">Cadastrar aparelho</h2><div id="new-model-methods" class="admin-actions"><button id="manual-entry" class="gold-button" type="button">Cadastro manual</button><button id="import-model" class="outline" type="button">Importar precificação</button></div>
+<p class="muted">Campos sem informação podem ficar em branco. Não utilize zero para representar uma área desconhecida.</p>
+<form id="model-form">
+<div class="form-grid"><label>Fabricante<input name="fabricante" maxlength="100" required></label><label>Modelo<input name="modelo" maxlength="150" required></label>
+<label>Categoria<select name="categoria"><option>Smartphone</option><option>Tablet</option><option>Relógio</option><option>Controle de drone</option></select></label>
+<label>Status<select name="status"><option value="Provisório">Provisório</option><option value="Pendente">Pendente</option><option value="Validado">Validado</option></select></label></div>
+<h3>Compatibilidade das superfícies</h3><div class="form-grid">
+<label>Frente<select name="comp_frente"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+<label>Traseira<select name="comp_traseira"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+<label>Câmeras<select name="comp_cameras"><option value="">Pendente</option><option value="true">Compatível</option><option value="false">Incompatível</option></select></label>
+</div><h3>Preços dos pacotes (R$)</h3><div class="form-grid">
+<label>TG01 — Frente<input name="TG01" inputmode="decimal" placeholder="Ex.: 265"></label>
+<label>TG02 — Frente + traseira<input name="TG02" inputmode="decimal" placeholder="Vazio se bloqueado"></label>
+<label>TG03 — Frente + câmeras<input name="TG03" inputmode="decimal" placeholder="Vazio se bloqueado"></label>
+<label>TG04 — Completo<input name="TG04" inputmode="decimal" placeholder="Vazio se bloqueado"></label></div>
+<p class="muted note">Preços teóricos de pacotes incompatíveis podem ser armazenados, mas permanecem bloqueados para atendimento.</p>
+<h3>Dados técnicos e precificação</h3><div class="form-grid">
+<label>Área frontal (cm²)<input name="area_frente" inputmode="decimal"></label>
+<label>Área traseira (cm²)<input name="area_traseira" inputmode="decimal"></label>
+<label>Área das câmeras (cm²)<input name="area_cameras" inputmode="decimal"></label>
+<label>Valor de mercado (R$)<input name="valor_mercado" inputmode="decimal"></label>
+<label>FVC<select name="fvc"><option value="">Não informado</option><option value="0.4">0,4</option><option value="0.5">0,5</option><option value="0.6">0,6</option><option value="0.7">0,7</option><option value="0.8">0,8</option><option value="0.9">0,9</option><option value="1">1,0</option><option value="1.2">1,2</option><option value="1.4">1,4</option></select></label>
+<label>Versão das regras<select name="versao_precificacao"><option value="">Não informada</option><option value="V03">V03 — histórico</option><option value="V04">V04 — atual</option></select></label></div>
+<label>Observações<textarea name="observacoes" rows="3"></textarea></label>
+<label>Fontes consultadas (URLs, separadas por ponto e vírgula)<textarea name="fonte" rows="2"></textarea></label>
+<p id="form-error" class="message error hidden" role="alert"></p><button class="gold-button" type="submit">Conferir antes de salvar</button></form>
+</section>
+<section id="import-panel" class="panel hidden"><button id="import-back" type="button" class="outline">← Voltar</button><h2 id="import-title">Importar precificação</h2><p class="muted">Cole exatamente um bloco TAURON_IMPORT_V1 do Precificador Tauron Glass. A importação não salva sem sua confirmação.</p>
+<textarea id="import-text" rows="15" spellcheck="false" placeholder="TAURON_IMPORT_V1&#10;FABRICANTE=...&#10;...&#10;FIM_TAURON_IMPORT"></textarea>
+<p id="import-error" class="message error hidden" role="alert"></p><button id="validate-import" class="gold-button" type="button">Validar e conferir</button></section>
+<section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
+<p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
+<section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
+
+
+
+<section id="clients-panel" class="panel hidden">
+<button id="clients-home" class="outline" type="button">← Menu Principal</button>
+<h2>Clientes</h2>
+<p class="muted">Localize clientes já cadastrados para consultar seus atendimentos ou atualizar nome, telefone e e-mail. Somente homologação.</p>
+<label>Pesquisar cliente
+<input id="clients-search" type="search" placeholder="Nome, telefone ou e-mail" autocomplete="off" maxlength="120">
+</label>
+<div class="admin-actions">
+<button id="clients-refresh" class="outline" type="button">Atualizar clientes</button>
+</div>
+<div id="clients-error" class="message error hidden" role="alert"></div>
+<p id="clients-count" class="muted" role="status"></p>
+<div id="clients-list" class="history-services"></div>
+<div id="clients-selected" class="details hidden">
+<h3 id="clients-selected-name">Cliente selecionado</h3>
+<div id="clients-selected-data" class="client-summary"></div>
+<div class="client-actions">
+<button id="clients-show-history" class="gold-button" type="button">Consultar histórico de atendimentos</button>
+<button id="clients-edit" class="outline" type="button">Editar dados cadastrais</button>
+</div>
+<div id="clients-detail-error" class="message error hidden" role="alert"></div>
+<div id="clients-history" class="hidden">
+<h3>Histórico de atendimentos</h3>
+<div id="clients-history-list" class="history-services"></div>
+<button id="clients-history-back" class="outline" type="button">← Voltar aos dados do cliente</button>
+</div>
+<div id="clients-edit-box" class="hidden">
+<h3>Editar cadastro</h3>
+<form id="clients-edit-form" novalidate>
+<label>Nome completo<input id="clients-name" type="text" minlength="3" maxlength="180" autocomplete="off" required></label>
+<label>Telefone de contato<input id="clients-phone" type="tel" maxlength="24" inputmode="tel" placeholder="(66) 90000-0000" required></label>
+<label>E-mail (opcional)<input id="clients-email" type="email" maxlength="254" autocomplete="off" placeholder="nome@exemplo.com"></label>
+<p class="muted note">A alteração atualiza somente o cadastro do cliente. Certificados já emitidos e registros históricos não serão reescritos.</p>
+<div id="clients-edit-error" class="message error hidden" role="alert"></div>
+<div class="client-actions">
+<button id="clients-review" class="gold-button" type="submit">Conferir alterações</button>
+<button id="clients-edit-cancel" class="outline" type="button">Cancelar edição</button>
+</div>
+</form>
+<div id="clients-edit-review" class="hidden">
+<h3>Confirmar alterações</h3>
+<div id="clients-edit-diff" class="service-review"></div>
+<label class="confirm"><input id="clients-edit-confirm" type="checkbox"> Conferi os dados e autorizo atualizar o cadastro deste cliente.</label>
+<div class="client-actions">
+<button id="clients-save" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button>
+<button id="clients-back-edit" class="outline" type="button">← Corrigir dados</button>
+</div>
+</div>
+</div>
+<div id="clients-success" class="message success-msg hidden" role="status"></div>
+</div>
+</section>
+<section id="management-dashboard" class="panel hidden">
+<button id="dashboard-home" class="outline" type="button">← Menu Principal</button>
+<h2>Painel Gerencial</h2>
+<p class="muted">Indicadores por data de aplicação, somente de atendimentos ativos da homologação. Sem custos.</p>
+<div class="dashboard-controls">
+<label>Ano<select id="dashboard-year" aria-label="Ano do painel"></select></label>
+<label>Mês<select id="dashboard-month" aria-label="Mês em destaque"></select></label>
+<button id="dashboard-refresh" class="outline" type="button">Atualizar dados</button>
+</div>
+<div id="dashboard-error" class="message error hidden" role="alert"></div>
+<p id="dashboard-loading" class="muted" role="status">Selecione o ano para consultar os indicadores.</p>
+<div id="dashboard-content" class="hidden">
+<section class="dashboard-block" aria-labelledby="dashboard-month-title">
+<h3 id="dashboard-month-title">Mês selecionado</h3>
+<div class="dashboard-kpis">
+<div class="dashboard-kpi"><span>Faturamento</span><strong id="dashboard-month-revenue">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Ticket médio</span><strong id="dashboard-month-ticket">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Aparelhos atendidos</span><strong id="dashboard-month-count">0</strong></div>
+</div>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-year-title">
+<h3 id="dashboard-year-title">Acumulado anual</h3>
+<div class="dashboard-kpis">
+<div class="dashboard-kpi"><span>Faturamento acumulado</span><strong id="dashboard-year-revenue">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Ticket médio do ano</span><strong id="dashboard-year-ticket">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Aparelhos atendidos</span><strong id="dashboard-year-count">0</strong></div>
+</div>
+<div class="dashboard-averages">
+<div class="dashboard-kpi dashboard-kpi-average"><span>Faturamento médio mensal</span><strong id="dashboard-year-average-revenue">R$ 0,00</strong></div>
+<div class="dashboard-kpi dashboard-kpi-average"><span>Ticket médio mensal</span><strong id="dashboard-year-average-ticket">R$ 0,00</strong></div>
+</div>
+<p id="dashboard-average-note" class="muted note">Médias calculadas apenas sobre os meses do ano com aplicações registradas.</p>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-revenue-chart-title">
+<h3 id="dashboard-revenue-chart-title">Faturamento mês a mês</h3>
+<p class="muted note">Valores em R$. Toque em uma coluna para selecionar o mês.</p>
+<div class="dashboard-chart-scroll"><div id="dashboard-revenue-columns" class="dashboard-column-chart" role="group" aria-label="Faturamento por mês do ano"></div></div>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-count-chart-title">
+<h3 id="dashboard-count-chart-title">Aplicações mês a mês</h3>
+<p class="muted note">Quantidade de aparelhos atendidos. Toque em uma coluna para selecionar o mês.</p>
+<div class="dashboard-chart-scroll"><div id="dashboard-count-columns" class="dashboard-column-chart dashboard-column-chart-count" role="group" aria-label="Quantidade de aplicações por mês do ano"></div></div>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-distribution-title">
+<h3 id="dashboard-distribution-title">Distribuição percentual dos serviços</h3>
+<h4 id="dashboard-distribution-year-title">Acumulado anual</h4>
+<div id="dashboard-year-packages" class="dashboard-distribution" aria-label="Participação por pacote no ano"></div>
+<h4 id="dashboard-distribution-month-title">Mês selecionado</h4>
+<div id="dashboard-month-packages" class="dashboard-distribution" aria-label="Participação por pacote no mês"></div>
+</section>
+<p class="muted note">Cada atendimento ativo corresponde a uma aplicação. Ticket médio do ano = faturamento total ÷ aplicações totais. Ticket médio mensal = média dos tickets dos meses com aplicações. Meses sem serviços aparecem zerados nos gráficos e não entram nas médias mensais.</p>
+</div>
+</section>
+<section id="service-history" class="panel hidden">
+<button id="history-home" class="outline" type="button">← Menu principal</button><h2>Histórico de atendimentos</h2>
+<p class="muted">Consulte atendimentos ativos e cancelados. O cancelamento retira a venda dos indicadores e exclui o certificado fictício. Apenas o número utilizado e a justificativa permanecem para auditoria.</p>
+<button id="history-refresh" type="button" class="outline">Atualizar histórico</button>
+<div id="history-message" class="message error hidden" role="alert"></div>
+<div id="history-success" class="message success-msg hidden" role="status"></div>
+<div id="history-summary" class="statline"></div>
+<div id="service-history-list" class="history-services"></div>
+<div id="cancel-box" class="details hidden">
+<h3>Cancelar atendimento</h3><p id="cancel-target"></p>
+<label>Motivo do cancelamento (mínimo de 5 caracteres em homologação)<textarea id="cancel-reason" rows="3" minlength="5" maxlength="500" required placeholder="Ex.: teste ou registro fictício" aria-describedby="cancel-inline-error"></textarea></label>
+<div id="cancel-inline-error" class="message error hidden" role="alert" aria-live="assertive"></div>
+<p class="muted">O certificado fictício será excluído do banco. O atendimento continuará marcado como cancelado, e o número usado não será reutilizado.</p>
+<label class="confirm"><input id="cancel-confirm" type="checkbox"> Confirmo que este atendimento deve ser cancelado e retirado dos indicadores.</label>
+<div class="admin-actions"><button id="cancel-abort" class="outline" type="button">Voltar</button><button id="cancel-submit" class="danger-btn" type="button">Confirmar cancelamento</button></div>
+</div>
+<div id="cleanup-box" class="details hidden">
+<h3>Limpeza definitiva de homologação</h3>
+<p id="cleanup-target"></p>
+<p class="message warning">Esta ação é irreversível. Apaga o atendimento cancelado, seu pós-venda e, se não forem usados por outros registros, o aparelho do cliente e o próprio cliente. O número do certificado permanece reservado, sem nome, telefone ou valores.</p>
+<div id="cleanup-preview" class="service-review"></div>
+<p class="muted" id="cleanup-required" role="status"></p>
+<label class="confirm"><input id="cleanup-check" type="checkbox"> Entendo que os dados serão excluídos definitivamente do Supabase em homologação.</label>
+<div class="admin-actions"><button id="cleanup-abort" class="outline" type="button">Cancelar</button><button id="cleanup-submit" class="danger-btn" type="button" disabled>Excluir dados fictícios definitivamente</button></div>
+</div>
+</section>
+<section id="service" class="panel hidden">
+<div class="service-header"><button id="service-home" class="outline" type="button">← Menu Principal</button><p class="eyebrow">ATENDIMENTO DE HOMOLOGAÇÃO</p><h2>Novo atendimento</h2><p class="muted">O certificado só será registrado após a confirmação final do serviço. Utilize dados fictícios nos testes.</p></div>
+<div id="service-steps" class="stepper"></div>
+<div id="service-error" class="message error hidden" role="alert"></div>
+<section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-brand-filters" class="filters" role="group" aria-label="Filtrar aparelhos por fabricante"></div><p id="service-model-count" class="muted" role="status" aria-live="polite"></p><div id="service-models" class="service-models"></div></section>
+<section id="service-step-2" class="service-step hidden"><h3>2. Escolher pacote</h3><p id="service-model-selected" class="muted"></p><div id="service-packages" class="service-packages"></div></section>
+<section id="service-step-3" class="service-step hidden"><h3>3. Negociação e compatibilidade</h3><p id="service-package-selected" class="muted"></p><div class="form-grid"><label>Preço de tabela (R$)<input id="service-table-price" disabled></label><label>Valor final negociado (R$)<input id="service-final-price" inputmode="decimal"></label><label>Desconto (R$)<input id="service-discount-amount" inputmode="decimal"></label><label>Desconto (%)<input id="service-discount-pct" inputmode="decimal"></label></div>
+<div id="service-compat-warning" class="hidden"><p class="message warning">Uma ou mais superfícies deste pacote possuem compatibilidade pendente no cadastro. Faça a conferência técnica antes de concluir o serviço. Essa validação será incluída na confirmação final da etapa 5.</p></div>
+<p id="service-cost-estimate" class="muted"></p></section>
+<section id="service-step-4" class="service-step hidden"><h3>4. Cliente e identificação</h3><form id="service-client-form" onsubmit="return false;">
+<div class="form-grid"><label>Nome completo<input id="service-customer" autocomplete="off" maxlength="180" required></label><label>Telefone<input id="service-phone" type="tel" placeholder="(66) 90000-0000" maxlength="24" required></label>
+<label>Identificador do aparelho<select id="service-id-type"><option value="">Não informado</option><option value="IMEI">IMEI</option><option value="SERIAL">Número de série</option></select></label>
+<label id="service-identifier-row" class="hidden">Número informado<input id="service-id-value" maxlength="100"></label></div>
+<label id="service-verify-row" class="confirm hidden"><input id="service-id-verified" type="checkbox"> Conferi fisicamente o identificador informado.</label>
+<div class="form-grid"><label>Cor<input id="service-color" maxlength="100" placeholder="Opcional"></label><label>Características particulares<input id="service-characteristics" maxlength="500" placeholder="Opcional"></label></div>
+<p><strong>Autoriza contato de pós-venda pelo WhatsApp?</strong></p>
+<div class="consent-row"><label><input type="radio" name="service-consent" value="true"> Sim, autoriza</label><label><input type="radio" name="service-consent" value="false"> Não autoriza</label></div>
+<label id="service-origin-row" class="hidden">Origem da autorização<select id="service-consent-origin"><option value="presencial">Atendimento presencial</option><option value="whatsapp">WhatsApp</option><option value="telefone">Telefone</option><option value="outro">Outro</option></select></label>
+</form></section>
+<section id="service-step-5" class="service-step hidden"><h3>5. Conferência e conclusão</h3><label>Data de aplicação<input id="service-date" type="date" required></label><label>Observações do atendimento<textarea id="service-notes" rows="2" maxlength="500"></textarea></label><div id="service-review" class="service-review"></div>
+<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e o valor negociado (inclusive eventual desconto), conferi a compatibilidade técnica das superfícies aplicadas e autorizo registrar o atendimento e gerar o certificado de homologação.</label>
+<p class="muted">Após salvar, o número do certificado será reservado definitivamente em homologação e o PDF oficial será emitido e armazenado para download ou compartilhamento.</p></section>
+<div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
+</section>
+<section id="certificates-panel" class="panel hidden">
+<button id="certificates-home" class="outline" type="button">← Menu principal</button>
+<h2>Certificados de garantia</h2>
+<p class="muted">Os PDFs são arquivados no Supabase uma única vez. Downloads, compartilhamento e segundas vias recuperam o mesmo arquivo.</p>
+<div id="certificate-archive-status" class="message hidden" role="status"></div>
+<label>Pesquisar número, cliente ou aparelho<input id="certificates-search" type="search" placeholder="Ex.: TG-2026-0001 ou iPhone 17"></label>
+<button id="certificates-refresh" class="outline" type="button">Atualizar lista</button>
+<div id="certificates-error" class="message error hidden" role="alert"></div>
+<div id="certificates-list" class="history-services"></div>
+<div id="certificate-actions" class="details hidden">
+<h3 id="certificate-selected-title">Certificado selecionado</h3>
+<p id="certificate-selected-desc" class="muted"></p>
+<div class="certificate-actions-grid">
+<button id="certificate-download" class="gold-button" type="button">Baixar PDF</button>
+<button id="certificate-share" class="outline" type="button" disabled>Compartilhar</button>
+</div>
+<p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no celular, com o certificado em PDF já anexado. No computador, o navegador precisa oferecer suporte ao compartilhamento de arquivos.</p>
+<div id="certificate-feedback" class="message hidden" role="status"></div>
+</div>
+</section>
+<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
+
+</section></main>
+<footer>TAURON GLASS · V0.7.21 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+<script type="module" src="./app.js?v=33"></script>
+</body></html>
