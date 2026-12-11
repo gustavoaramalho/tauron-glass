@@ -196,7 +196,12 @@ const box=el('service-result-data');box.replaceChildren();const add=(k,v)=>{cons
 add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',data.data_aplicacao);add('Garantia até',data.garantia_ate);section('service-result');await fetchResultCertificate(data.servico_id);
 }catch(e){intakeError(e.message);}finally{intake.saving=false;el('service-save').disabled=false;}}
 el('new-service').addEventListener('click',intakeStart);
-el('service-back-catalog').addEventListener('click',()=>section('catalog'));
+el('service-home').addEventListener('click',()=>{
+  if(intake.saving){intakeError('O atendimento está sendo registrado. Aguarde a confirmação do resultado antes de sair.');return;}
+  // Retorno direto ao menu; dados não confirmados não são gravados no Supabase.
+  intake.step=1;intake.model=null;intake.package=null;clearIntakeError();
+  section('home');
+});
 el('service-search').addEventListener('input',intakeSearch);
 el('service-final-price').addEventListener('change',()=>updateNegotiation('final'));
 el('service-discount-amount').addEventListener('change',()=>updateNegotiation('amount'));
