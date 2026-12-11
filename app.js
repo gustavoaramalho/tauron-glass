@@ -187,7 +187,6 @@ el('history-refresh').addEventListener('click',loadServiceHistory);
 
 /* Historico: cancelamento logico, sem apagar certificados ou reutilizar numeros */
 const serviceHistoryState={entries:[],selected:null,saving:false,cleanupTarget:null,cleanupPreview:null,cleaning:false};
-const orphanCleanupState={paths:[],busy:false};
 const hNode=(tag,text,cls)=>node(tag,text,cls);
 async function loadServiceHistory(){
   if(!state.admin){error('data-error','Somente administrador pode consultar historico.');return;}
@@ -203,7 +202,7 @@ async function loadServiceHistory(){
   else if(ind){summary.append(hNode('strong',String(ind.atendimentos_ativos)+' ativos'));
     summary.append(hNode('span',String(ind.atendimentos_cancelados)+' cancelados · Faturamento válido: '+money(ind.faturamento_ativo||0),'muted'));}
   container.replaceChildren();
-  if(!serviceHistoryState.entries.length){container.append(hNode('p','Nenhum atendimento encontrado.','muted'));await scanOrphanPdfs();return;}
+  if(!serviceHistoryState.entries.length){container.append(hNode('p','Nenhum atendimento encontrado.','muted'));return;}
   for(const item of serviceHistoryState.entries){
     const card=hNode('div','','history-service-card');
     const top=hNode('div','','history-line');top.append(hNode('strong',item.certificado_numero||'Sem número'),hNode('span',item.situacao==='CANCELADO'?'Cancelado':'Ativo',item.situacao==='CANCELADO'?'cancelled-label':'active-label'));card.append(top);
@@ -226,81 +225,51 @@ async function loadServiceHistory(){
   await scanOrphanPdfs();
 }
 
-/* V0.7.10: PDF orphan cleanup via Supabase Storage API, not SQL DELETE. */
-async function findOrphanCertificatePdfs(){
- const [listing,certificates]=await Promise.all([
-   db.storage.from('tauron-certificados').list('homologacao',{limit:1000}),
-   db.from('certificados_tauron_app').select('id')
- ]);
- if(listing.error)throw Error('Storage: '+(listing.error.message||listing.error.statusCode||'falha ao listar'));
- if(certificates.error)throw Error('Certificados: '+certificates.error.message);
- const activeIds=new Set((certificates.data||[]).map(c=>c.id));
- const namePattern=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/;
- return (listing.data||[])
-  .map(f=>{const match=namePattern.exec(f.name);return match&&!activeIds.has(match[1])?'homologacao/'+f.name:null;})
-  .filter(Boolean);
-}
-async function scanOrphanPdfs(){
- show('orphan-cleanup',false);el('orphan-check').checked=false;el('orphan-delete').disabled=true;
- orphanCleanupState.paths=[];
- try{
-  const paths=await findOrphanCertificatePdfs();
-  orphanCleanupState.paths=paths;
-  if(paths.length){
-   el('orphan-preview').textContent=paths.length+' PDF(s) sem certificado ativo foram encontrados no armazenamento privado. Eles podem ser excluídos sem alterar atendimentos ou números reservados. O modelo oficial não será apagado.';
-   show('orphan-cleanup',true);
-  }
- }catch(e){error('history-message','Não foi possível verificar PDFs órfãos: '+e.message);}
-}
-async function deleteOrphanPdfs(){
- if(orphanCleanupState.busy||!el('orphan-check').checked||!orphanCleanupState.paths.length)return;
- orphanCleanupState.busy=true;el('orphan-delete').disabled=true;
- try{
-  const approved=new Set(orphanCleanupState.paths);
-  const fresh=await findOrphanCertificatePdfs();
-  const paths=fresh.filter(p=>approved.has(p));
-  if(!paths.length)throw Error('Nenhum dos arquivos selecionados continua elegível para exclusão.');
-  const {error:err}=await db.storage.from('tauron-certificados').remove(paths);
-  if(err)throw Error(err.message||String(err.statusCode)||'Erro na exclusão');
-  const remaining=await findOrphanCertificatePdfs();
-  const left=remaining.filter(p=>approved.has(p));
-  if(left.length)throw Error('A exclusão não foi concluída para '+left.length+' arquivo(s); nenhum atendimento foi alterado.');
-  await scanOrphanPdfs();
-  el('history-success').textContent=paths.length+' PDF(s) órfão(s) excluído(s) do Supabase Storage. Certificados ativos, modelo oficial e números reservados preservados.';
-  show('history-success',true);
- }catch(e){error('history-message','Falha ao excluir PDFs órfãos: '+e.message);}
- finally{orphanCleanupState.busy=false;el('orphan-delete').disabled=!el('orphan-check').checked||!orphanCleanupState.paths.length;}
-}
-el('orphan-check').addEventListener('change',checked=>{
- el('orphan-delete').disabled=!checked||!orphanCleanupState.paths.length||orphanCleanupState.busy;
-});
-el('orphan-delete').addEventListener('click',deleteOrphanPdfs);
-
 function openCancellation(item){
   serviceHistoryState.selected=item;el('cancel-target').textContent=item.certificado_numero+' — '+item.cliente_nome+' — '+item.fabricante+' '+item.modelo;
   el('cancel-reason').value='';el('cancel-confirm').checked=false;clear('history-message');
   show('cancel-box',true);el('cancel-box').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+
+/* Remoção automática do PDF no mesmo ato da exclusão administrativa.
+   Sempre pela Storage API (nunca SQL DELETE em storage.objects). */
+async function removerPdfArquivado(certificadoId){
+ if(!certificadoId)return;
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(certificadoId))
+  throw Error('Identificador do arquivo PDF inválido.');
+ const nome=certificadoId+'.pdf',bucket=db.storage.from('tauron-certificados');
+ const pesquisar=async()=>{
+  const {data,error:err}=await bucket.list('homologacao',{limit:100,search:nome});
+  if(err)throw Error('Não foi possível verificar o PDF armazenado: '+(err.message||String(err.statusCode)));
+  return (data||[]).some(arquivo=>arquivo.name===nome);
+ };
+ if(!await pesquisar())return;
+ const {error:err}=await bucket.remove(['homologacao/'+nome]);
+ if(err)throw Error('O PDF não pôde ser excluído: '+(err.message||String(err.statusCode)));
+ if(await pesquisar())throw Error('A exclusão do PDF não foi confirmada no armazenamento.');
+}
 async function cancelSelected(){
-  if(serviceHistoryState.saving||!serviceHistoryState.selected)return;
-  const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
-  if(reason.length<10){error('history-message','Informe um motivo com pelo menos 10 caracteres.');return;}
-  if(!el('cancel-confirm').checked){error('history-message','Confirme que deseja cancelar o atendimento.');return;}
-  if(!window.confirm('Cancelar '+(item.certificado_numero||'este atendimento')+'? O certificado será excluído e o número continuará reservado. O registro deixará de contar nos indicadores.'))return;
-  serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');
+ if(serviceHistoryState.saving||!serviceHistoryState.selected)return;
+ const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
+ if(reason.length<10){error('history-message','Informe um motivo com pelo menos 10 caracteres.');return;}
+ if(!el('cancel-confirm').checked){error('history-message','Confirme o cancelamento no checkbox.');return;}
+ serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');
+ try{
   const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
-  serviceHistoryState.saving=false;el('cancel-submit').disabled=false;
-  if(err){error('history-message','Supabase recusou o cancelamento: '+err.message);return;}
-  // O registro e seu numero sao preservados para auditoria; o PDF cancelado
-  // e removido do bucket privado, sem alterar os demais certificados.
-  let archiveError=null;
-  if(item.certificado_id){
-    const removed=await db.storage.from('tauron-certificados').remove(['homologacao/'+item.certificado_id+'.pdf']);
-    if(removed.error)archiveError=removed.error.message;
-  }
+  if(err)throw Error('Supabase recusou o cancelamento: '+err.message);
+  let pdfErro=null;
+  try{await removerPdfArquivado(data?.certificado_id_cancelado||item.certificado_id);}catch(e){pdfErro=e.message;}
   serviceHistoryState.selected=null;
   await loadServiceHistory();
-  if(archiveError)error('history-message','Atendimento cancelado, mas a exclusão do PDF arquivado precisa de revisão: '+archiveError);
+  if(pdfErro){
+   error('history-message','O atendimento foi cancelado, mas houve falha ao excluir o PDF: '+pdfErro+
+   ' A limpeza definitiva do registro tentará remover o arquivo novamente.');
+  }else{
+   el('history-success').textContent='Atendimento cancelado e PDF excluído do armazenamento, quando existente. Número do certificado reservado.';
+   show('history-success',true);
+  }
+ }catch(e){error('history-message',e.message);}
+ finally{serviceHistoryState.saving=false;el('cancel-submit').disabled=false;}
 }
 el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;show('cancel-box',false)});
 el('cancel-submit').addEventListener('click',cancelSelected);
@@ -345,19 +314,31 @@ async function cleanupSelected(){
   const confirm='EXCLUIR '+serviceHistoryState.cleanupPreview.numero;
   if(!el('cleanup-check').checked)return;
   serviceHistoryState.cleaning=true;el('cleanup-submit').disabled=true;clear('history-message');
-  const {data,error:err}=await db.rpc('limpar_atendimento_homologacao_tauron',{
-    p_servico_id:item.id,p_confirmacao:confirm
-  });
-  serviceHistoryState.cleaning=false;
-  if(err){error('history-message','O Supabase recusou a exclusão: '+err.message);validateCleanupConfirmation();return;}
-  serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;
-  await loadServiceHistory();
-  if(data?.limpeza_concluida){
-    el('history-success').textContent='Limpeza concluída: atendimento e pós-venda excluídos. '+
-    data.aparelhos_clientes_excluidos+' aparelho(s) de cliente e '+data.clientes_excluidos+
-    ' cliente(s) excluído(s). Número '+data.numero_reservado+' reservado.';
-    show('history-success',true);
+  try{
+    // Primeiro excluir o PDF, para não perder a referência após apagar o atendimento.
+    await removerPdfArquivado(serviceHistoryState.cleanupPreview.certificado_id_cancelado);
+    const {data,error:err}=await db.rpc('limpar_atendimento_homologacao_tauron',{
+      p_servico_id:item.id,p_confirmacao:confirm
+    });
+    if(err)throw Error('O Supabase recusou a exclusão: '+err.message);
+    serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;
+    await loadServiceHistory();
+    if(data?.limpeza_concluida){
+      el('history-success').textContent='Limpeza concluída: atendimento, pós-venda e PDF excluídos. '+
+      data.aparelhos_clientes_excluidos+' aparelho(s) e '+data.clientes_excluidos+
+      ' cliente(s) excluído(s). Número '+data.numero_reservado+' reservado.';
+      show('history-success',true);
+    }
+  }catch(e){
+    error('history-message','Não foi possível concluir a limpeza: '+e.message+
+      ' O atendimento permanece disponível para nova tentativa.');
+  }finally{
+    serviceHistoryState.cleaning=false;
+    validateCleanupConfirmation();
   }
+  return;
+  /* Fim da exclusão integrada. */
+
 }
 el('cleanup-abort').addEventListener('click',()=>{
   serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;show('cleanup-box',false);
