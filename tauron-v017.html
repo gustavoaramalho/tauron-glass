@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
 <meta name="description" content="App Tauron Glass — gestão de aparelhos">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=08">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=09">
 <title>Tauron Glass | Gestão de aparelhos</title>
 </head><body>
 <header class="top"><div class="brand"><span class="shield">◆</span><div><strong>TAURON <em>GLASS</em></strong><small>Gestão operacional</small></div></div><button id="logout" class="link-btn hidden" type="button">Sair</button></header>
@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.18</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.19</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -24,6 +24,7 @@
 <button id="home-catalog" class="outline" type="button">Aparelhos e preços</button>
 <button id="home-history" class="outline" type="button">Histórico de atendimentos</button>
 <button id="home-certificates" class="outline" type="button">Certificados de garantia</button>
+<button id="home-dashboard" class="outline hidden" type="button">Painel Gerencial</button>
 </div>
 </section>
 <section id="catalog" class="hidden"><button id="catalog-home" class="outline" type="button">← Menu principal</button>
@@ -65,6 +66,53 @@
 <section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
 <p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
 <section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
+
+<section id="management-dashboard" class="panel hidden">
+<button id="dashboard-home" class="outline" type="button">← Menu Principal</button>
+<h2>Painel Gerencial</h2>
+<p class="muted">Indicadores de homologação por data de aplicação. Somente atendimentos ativos; cancelados e registros excluídos não entram nos resultados. Não inclui custos.</p>
+<div class="dashboard-controls">
+<label>Ano<select id="dashboard-year" aria-label="Ano do painel"></select></label>
+<label>Mês<select id="dashboard-month" aria-label="Mês em destaque"></select></label>
+<button id="dashboard-refresh" class="outline" type="button">Atualizar dados</button>
+</div>
+<div id="dashboard-error" class="message error hidden" role="alert"></div>
+<p id="dashboard-loading" class="muted" role="status">Selecione o ano para consultar os indicadores.</p>
+<div id="dashboard-content" class="hidden">
+<section class="dashboard-block" aria-labelledby="dashboard-month-title">
+<h3 id="dashboard-month-title">Mês selecionado</h3>
+<div class="dashboard-kpis">
+<div class="dashboard-kpi"><span>Faturamento</span><strong id="dashboard-month-revenue">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Ticket médio</span><strong id="dashboard-month-ticket">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Aparelhos atendidos</span><strong id="dashboard-month-count">0</strong></div>
+</div>
+<h4>Distribuição percentual dos serviços — mês</h4>
+<div id="dashboard-month-packages" class="dashboard-distribution" aria-label="Participação por pacote no mês"></div>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-year-title">
+<h3 id="dashboard-year-title">Acumulado anual</h3>
+<div class="dashboard-kpis">
+<div class="dashboard-kpi"><span>Faturamento</span><strong id="dashboard-year-revenue">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Ticket médio</span><strong id="dashboard-year-ticket">R$ 0,00</strong></div>
+<div class="dashboard-kpi"><span>Aparelhos atendidos</span><strong id="dashboard-year-count">0</strong></div>
+</div>
+<h4>Distribuição percentual dos serviços — ano</h4>
+<div id="dashboard-year-packages" class="dashboard-distribution" aria-label="Participação por pacote no ano"></div>
+</section>
+<section class="dashboard-block" aria-labelledby="dashboard-table-title">
+<h3 id="dashboard-table-title">Resultados mês a mês</h3>
+<p class="muted note">Selecione um mês na tabela para detalhá-lo acima. Percentuais calculados pela quantidade de atendimentos em cada pacote.</p>
+<div class="dashboard-table-wrap">
+<table class="dashboard-table">
+<thead><tr><th scope="col">Mês</th><th scope="col">Aparelhos</th><th scope="col">Faturamento</th><th scope="col">Ticket médio</th><th scope="col">TG01</th><th scope="col">TG02</th><th scope="col">TG03</th><th scope="col">TG04</th></tr></thead>
+<tbody id="dashboard-month-rows"></tbody>
+<tfoot id="dashboard-year-row"></tfoot>
+</table>
+</div>
+</section>
+<p class="muted note">Cada atendimento ativo corresponde a uma aplicação. Ticket médio = faturamento ÷ aplicações. A soma anual inclui janeiro a dezembro do ano escolhido; meses sem registros aparecem zerados.</p>
+</div>
+</section>
 <section id="service-history" class="panel hidden">
 <button id="history-home" class="outline" type="button">← Menu principal</button><h2>Histórico de atendimentos</h2>
 <p class="muted">Consulte atendimentos ativos e cancelados. O cancelamento retira a venda dos indicadores e exclui o certificado fictício. Apenas o número utilizado e a justificativa permanecem para auditoria.</p>
@@ -136,9 +184,9 @@
 </div>
 </section>
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
-<div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
+
 </section></main>
-<footer>TAURON GLASS · V0.7.18 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<footer>TAURON GLASS · V0.7.19 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=30"></script>
+<script type="module" src="./app.js?v=31"></script>
 </body></html>
