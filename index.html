@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.15</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.16</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -98,8 +98,7 @@
 <section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-brand-filters" class="filters" role="group" aria-label="Filtrar aparelhos por fabricante"></div><p id="service-model-count" class="muted" role="status" aria-live="polite"></p><div id="service-models" class="service-models"></div></section>
 <section id="service-step-2" class="service-step hidden"><h3>2. Escolher pacote</h3><p id="service-model-selected" class="muted"></p><div id="service-packages" class="service-packages"></div></section>
 <section id="service-step-3" class="service-step hidden"><h3>3. Negociação e compatibilidade</h3><p id="service-package-selected" class="muted"></p><div class="form-grid"><label>Preço de tabela (R$)<input id="service-table-price" disabled></label><label>Valor final negociado (R$)<input id="service-final-price" inputmode="decimal"></label><label>Desconto (R$)<input id="service-discount-amount" inputmode="decimal"></label><label>Desconto (%)<input id="service-discount-pct" inputmode="decimal"></label></div>
-<label class="confirm"><input id="service-discount-approved" type="checkbox"> Confirmo que o desconto foi autorizado pelo operador.</label>
-<div id="service-compat-warning" class="hidden"><p class="message warning">A compatibilidade de pelo menos uma superfície está pendente. Confirme tecnicamente antes de prosseguir.</p><label class="confirm"><input id="service-compat-approved" type="checkbox"> Confirmei a compatibilidade das superfícies deste pacote.</label></div>
+<div id="service-compat-warning" class="hidden"><p class="message warning">Uma ou mais superfícies deste pacote possuem compatibilidade pendente no cadastro. Faça a conferência técnica antes de concluir o serviço. Essa validação será incluída na confirmação final da etapa 5.</p></div>
 <p id="service-cost-estimate" class="muted"></p></section>
 <section id="service-step-4" class="service-step hidden"><h3>4. Cliente e identificação</h3><form id="service-client-form" onsubmit="return false;">
 <div class="form-grid"><label>Nome completo<input id="service-customer" autocomplete="off" maxlength="180" required></label><label>Telefone<input id="service-phone" type="tel" placeholder="(66) 90000-0000" maxlength="24" required></label>
@@ -112,8 +111,8 @@
 <label id="service-origin-row" class="hidden">Origem da autorização<select id="service-consent-origin"><option value="presencial">Atendimento presencial</option><option value="whatsapp">WhatsApp</option><option value="telefone">Telefone</option><option value="outro">Outro</option></select></label>
 </form></section>
 <section id="service-step-5" class="service-step hidden"><h3>5. Conferência e conclusão</h3><label>Data de aplicação<input id="service-date" type="date" required></label><label>Observações do atendimento<textarea id="service-notes" rows="2" maxlength="500"></textarea></label><div id="service-review" class="service-review"></div>
-<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e autorizo registrar o atendimento e gerar o certificado de homologação.</label>
-<p class="muted">Após salvar, a numeração é definitiva no ambiente de homologação. O PDF oficial será integrado na etapa de certificados.</p></section>
+<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e o valor negociado (inclusive eventual desconto), conferi a compatibilidade técnica das superfícies aplicadas e autorizo registrar o atendimento e gerar o certificado de homologação.</label>
+<p class="muted">Após salvar, o número do certificado será reservado definitivamente em homologação e o PDF oficial será emitido e armazenado para download ou compartilhamento.</p></section>
 <div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
 </section>
 <section id="certificates-panel" class="panel hidden">
@@ -139,6 +138,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.7.15 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=27"></script>
+<footer>TAURON GLASS · V0.7.16 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=28"></script>
 </body></html>
