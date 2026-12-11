@@ -104,7 +104,7 @@ function selectedPackage(){return packages.find(p=>p[0]===intake.package);}
 function packageCost(m,p){if(!m||!p)return null;let sum=0;for(const surf of p[2]){const field={comp_frente:'area_frente',comp_traseira:'area_traseira',comp_cameras:'area_cameras'}[surf];const n=m[field]===null||m[field]===undefined?NaN:Number(m[field]);if(!Number.isFinite(n)||n<0)return null;sum+=n;}return Math.round((sum*15/197.1546+Number.EPSILON)*100)/100;}
 function intakeStart(){if(!state.admin){error('data-error','Somente administradores podem registrar atendimentos.');return;}
 for(const id of ['service-search','service-final-price','service-discount-amount','service-discount-pct','service-customer','service-phone','service-id-value','service-color','service-characteristics','service-notes'])el(id).value='';
-for(const id of ['service-discount-approved','service-compat-approved','service-id-verified','service-final-confirm'])el(id).checked=false;
+for(const id of ['service-id-verified','service-final-confirm'])el(id).checked=false;
 el('service-id-type').value='';for(const r of document.querySelectorAll('input[name=service-consent]'))r.checked=false;
 el('service-consent-origin').value='presencial';el('service-date').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
 intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;intake.brand='Todas';
@@ -142,7 +142,7 @@ function intakePackages(){const box=el('service-packages');box.replaceChildren()
 const b=node('button','','service-option');b.type='button';b.disabled=blocked||noPrice;
 const desc=blocked?'Bloqueado por incompatibilidade':noPrice?'Preço não informado':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação técnica':'Compatível';
 b.append(node('strong',p[0]+' — '+p[1]),node('span',blocked?'Bloqueado'+(noPrice?'':' (teórico: '+money(price)+')'):noPrice?'Indisponível':money(price),'gold'),node('small',desc,'muted'));
-b.addEventListener('click',()=>{intake.package=p[0];intake.table=Number(price);intake.final=Number(price);intake.cost=packageCost(intake.model,p);el('service-final-price').value=currencyField(price);updateNegotiation('final');el('service-discount-approved').checked=false;el('service-compat-approved').checked=false;intakeStep(3);});box.append(b);}}
+b.addEventListener('click',()=>{intake.package=p[0];intake.table=Number(price);intake.final=Number(price);intake.cost=packageCost(intake.model,p);el('service-final-price').value=currencyField(price);updateNegotiation('final');intakeStep(3);});box.append(b);}}
 function updateNegotiation(changed){if(!intake.package)return;const table=intake.table;let final;
 if(changed==='amount'){const discount=nvalue(el('service-discount-amount').value);if(!Number.isFinite(discount))return;final=Math.round((table-discount)*100)/100;}
 else if(changed==='percent'){const pct=nvalue(el('service-discount-pct').value);if(!Number.isFinite(pct))return;final=Math.round((table*(1-pct/100))*100)/100;}
@@ -157,8 +157,8 @@ function imeiValid(s){if(!/^\d{15}$/.test(s))return false;let sum=0;for(let i=0;
 function intakeValidate(step){clearIntakeError();
 if(step===1&&!intake.model)throw Error('Selecione um modelo.');if(step===2&&!intake.package)throw Error('Selecione um pacote.');
 if(step===3){const amt=nvalue(el('service-final-price').value);if(!Number.isFinite(amt)||amt<=0||amt>intake.table)throw Error('Valor final deve ser maior que zero e não pode ultrapassar a tabela.');
-intake.final=amt;if(amt<intake.table&&!el('service-discount-approved').checked)throw Error('Marque a confirmação do desconto autorizado.');
-if(selectedPackage()[2].some(k=>intake.model[k]===null)&&!el('service-compat-approved').checked)throw Error('Confirme a compatibilidade técnica.');
+intake.final=amt;
+if(selectedPackage()[2].some(k=>intake.model[k]===false))throw Error('Pacote contém superfície incompatível.');
 if(intake.cost===null)throw Error('Custo de insumos pendente: cadastre as áreas das superfícies para prosseguir.');}
 if(step===4){const name=el('service-customer').value.trim(),phone=el('service-phone').value.trim();
 if(name.length<3)throw Error('Informe o nome completo do cliente.');if(phone.replace(/\D/g,'').length<10)throw Error('Informe telefone válido.');
@@ -168,7 +168,9 @@ if(!document.querySelector('input[name=service-consent]:checked'))throw Error('R
 }
 function intakeReview(){const box=el('service-review');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
 const consent=document.querySelector('input[name=service-consent]:checked')?.value==='true';
-add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Tabela',money(intake.table));add('Valor negociado',money(intake.final));add('Desconto',money(intake.table-intake.final));add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
+add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Tabela',money(intake.table));add('Valor negociado',money(intake.final));add('Desconto',money(intake.table-intake.final));
+add('Compatibilidade técnica',selectedPackage()[2].some(k=>intake.model[k]===null)?'Pendente no catálogo — confirmar tecnicamente ao concluir':'Compatível conforme cadastro');
+add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
 add('Cliente',el('service-customer').value.trim());add('Telefone',el('service-phone').value.trim());add('Identificador',el('service-id-type').value?(el('service-id-type').value+': '+el('service-id-value').value.trim()):'Não informado');
 add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data',el('service-date').value);add('Responsável técnico','Homologação');}
 function intakeStep(n){intake.step=n;clearIntakeError();section('service');for(let i=1;i<=5;i++)show('service-step-'+i,i===n);
@@ -182,8 +184,10 @@ nome:el('service-customer').value.trim(),telefone:el('service-phone').value.trim
 identificador_verificado:!!t&&el('service-id-verified').checked,cor:el('service-color').value.trim()||null,
 caracteristicas:el('service-characteristics').value.trim()||null,autoriza_pos_venda:permission,
 origem_autorizacao:permission?el('service-consent-origin').value:null,execucao_confirmada:true,
-desconto_autorizado:intake.final<intake.table&&el('service-discount-approved').checked,
-compatibilidade_confirmada:selectedPackage()[2].some(k=>intake.model[k]===null)&&el('service-compat-approved').checked,
+// A confirmação final existente contempla explicitamente valor, desconto e compatibilidade técnica.
+// Não presumir essas aprovações na etapa de negociação: somente registrar após o operador confirmar a etapa 5.
+desconto_autorizado:intake.final<intake.table&&el('service-final-confirm').checked,
+compatibilidade_confirmada:selectedPackage()[2].some(k=>intake.model[k]===null)&&el('service-final-confirm').checked,
 complemento_confirmado:false,observacoes:el('service-notes').value.trim()
 };intake.saving=true;el('service-save').disabled=true;clearIntakeError();
 const {data,error:err}=await db.rpc('registrar_atendimento_tauron',{p:dto});
