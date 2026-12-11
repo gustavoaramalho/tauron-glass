@@ -777,7 +777,7 @@ setupDashboardFilters();
 
 
 /* V0.7.21 — Clientes: consulta e edição restritas ao administrador da homologação. */
-const clientState={rows:[],selected:null,detail:null,request:0,detailRequest:0,pending:null,saving:false,searchTimer:null};
+const clientState={rows:[],total:0,selected:null,detail:null,request:0,detailRequest:0,pending:null,saving:false,searchTimer:null};
 const clientDate=iso=>{
  if(!iso)return 'Não informada';
  const text=String(iso).slice(0,10).split('-');
@@ -824,7 +824,8 @@ async function clientSearch(keepSelection=false){
   if(request!==clientState.request)return;
   if(err)throw Error(err.message||'Falha na consulta.');
   clientState.rows=Array.isArray(data?.clientes)?data.clientes:[];
-  clientRenderList(Number(data?.total)||0);
+  clientState.total=Number(data?.total)||0;
+  clientRenderList(clientState.total);
  }catch(e){
   if(request!==clientState.request)return;
   clientState.rows=[];box.replaceChildren();
@@ -855,7 +856,7 @@ function clientRenderSelected(){
  add('Cadastro',clientDate(c.criado_em));
  add('Atendimentos',clientState.detail.historico?.length||0);
  show('clients-selected',true);show('clients-history',false);show('clients-edit-box',false);
- clientRenderList(Number(el('clients-count').textContent.split(' ')[0])||clientState.rows.length);
+ clientRenderList(clientState.total);
 }
 async function clientOpen(id){
  if(!state.admin)return;
