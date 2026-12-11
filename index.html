@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.11</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.12</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -94,7 +94,7 @@
 <div class="service-header"><button id="service-back-catalog" class="outline" type="button">← Catálogo</button><p class="eyebrow">ATENDIMENTO DE HOMOLOGAÇÃO</p><h2>Novo atendimento</h2><p class="muted">O certificado só será registrado após a confirmação final do serviço. Utilize dados fictícios nos testes.</p></div>
 <div id="service-steps" class="stepper"></div>
 <div id="service-error" class="message error hidden" role="alert"></div>
-<section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-models" class="service-models"></div></section>
+<section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-brand-filters" class="filters" role="group" aria-label="Filtrar aparelhos por fabricante"></div><p id="service-model-count" class="muted" role="status" aria-live="polite"></p><div id="service-models" class="service-models"></div></section>
 <section id="service-step-2" class="service-step hidden"><h3>2. Escolher pacote</h3><p id="service-model-selected" class="muted"></p><div id="service-packages" class="service-packages"></div></section>
 <section id="service-step-3" class="service-step hidden"><h3>3. Negociação e compatibilidade</h3><p id="service-package-selected" class="muted"></p><div class="form-grid"><label>Preço de tabela (R$)<input id="service-table-price" disabled></label><label>Valor final negociado (R$)<input id="service-final-price" inputmode="decimal"></label><label>Desconto (R$)<input id="service-discount-amount" inputmode="decimal"></label><label>Desconto (%)<input id="service-discount-pct" inputmode="decimal"></label></div>
 <label class="confirm"><input id="service-discount-approved" type="checkbox"> Confirmo que o desconto foi autorizado pelo operador.</label>
@@ -142,6 +142,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" aria-expanded="false" aria-controls="result-share-options">Compartilhar</button></div><div id="result-share-options" class="share-submenu hidden"><button id="result-whatsapp" class="outline" type="button">WhatsApp</button><button id="result-email" class="outline" type="button">E-mail</button></div><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.7.11 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=23"></script>
+<footer>TAURON GLASS · V0.7.12 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=24"></script>
 </body></html>
