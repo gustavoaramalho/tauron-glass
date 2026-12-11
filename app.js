@@ -12,14 +12,14 @@ const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
 function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
-function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
+function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel','management-dashboard'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
 const val=m.precos?.[p[0]];
 const price=val==null?'—':money(val);
 if(st.startsWith('Bloqueado'))row.append(node('span',val==null?'—':price+' (teórico)','muted'));else row.append(node('strong',price,'gold'));return row;}
-function setActions(){show('admin-actions',state.admin);}
+function setActions(){show('admin-actions',state.admin);show('home-dashboard',state.admin);}
 function renderFilters(){const parent=el('filters');parent.replaceChildren();for(const brand of ['Todas',...new Set(state.models.map(m=>m.fabricante).sort((a,b)=>a.localeCompare(b,'pt-BR')))]){const btn=node('button',brand);btn.type='button';btn.dataset.brand=brand;btn.classList.toggle('active',brand===state.brand);btn.addEventListener('click',()=>{state.brand=brand;state.selected=null;render();});parent.append(btn);}}
 function details(){const box=el('details');box.replaceChildren();const m=state.selected;if(!m){show('details',false);return;}show('details',true);box.append(node('h2',m.fabricante+' '+m.modelo));box.append(node('p',m.categoria+' · '+m.status,'muted'));box.append(node('h3','Pacotes e preços'));for(const p of packages)box.append(packageLine(m,p));
 if(state.admin){const actions=node('div','','admin-actions');const edit=node('button','Editar aparelho','gold-button');edit.type='button';edit.addEventListener('click',()=>editModel(m));const imp=node('button','Atualizar por importação','outline');imp.type='button';imp.addEventListener('click',()=>openImport(m));const hist=node('button','Histórico','outline');hist.type='button';hist.addEventListener('click',()=>openHistory(m));actions.append(edit,imp,hist);box.append(actions);}
@@ -611,3 +611,150 @@ for(const [id,scope] of [
  ['certificate-download','selected'],
  ['result-download','result']
 ])el(id).addEventListener('click',()=>performCertificateAction(scope,'download'));
+
+
+/* V0.7.19 — Painel gerencial. Agregados de receita e volume, SEM custos nem dados pessoais. */
+const dashboardMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const dashboardPackageNames={'TG01':'Frente','TG02':'Frente + traseira','TG03':'Frente + câmeras','TG04':'Completo'};
+const dashboardState={year:null,month:null,data:null,busy:false,request:0};
+function dashboardToday(){
+ const parts=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'}).split('-').map(Number);
+ return {year:parts[0],month:parts[1]};
+}
+function setupDashboardFilters(){
+ const today=dashboardToday();
+ if(!dashboardState.year)dashboardState.year=Math.max(2026,today.year);
+ if(!dashboardState.month)dashboardState.month=today.month;
+ const yearPicker=el('dashboard-year'),monthPicker=el('dashboard-month');
+ yearPicker.replaceChildren();monthPicker.replaceChildren();
+ for(let y=Math.max(2026,today.year);y>=2026;y--){
+  const option=node('option',y);option.value=String(y);yearPicker.append(option);
+ }
+ for(let m=1;m<=12;m++){
+  const option=node('option',dashboardMonths[m-1]);option.value=String(m);monthPicker.append(option);
+ }
+ yearPicker.value=String(dashboardState.year);
+ monthPicker.value=String(dashboardState.month);
+}
+async function loadManagementDashboard(){
+ if(!state.admin){error('data-error','Painel gerencial disponível somente para administradores.');return;}
+ section('management-dashboard');
+ if(!dashboardState.year)setupDashboardFilters();
+ dashboardState.busy=true;
+ const request=++dashboardState.request;
+ el('dashboard-refresh').disabled=true;
+ clear('dashboard-error');
+ show('dashboard-content',false);
+ el('dashboard-loading').textContent='Consultando os indicadores no Supabase…';
+ show('dashboard-loading',true);
+ try{
+  const {data,error:err}=await db.rpc('painel_gerencial_tauron',{p_ano:dashboardState.year});
+  if(request!==dashboardState.request)return;
+  if(err)throw Error(err.message||'Falha ao consultar os indicadores');
+  if(!data||!Array.isArray(data.meses)||data.meses.length!==12||!data.acumulado_ano){
+   throw Error('A consulta gerencial retornou dados incompletos.');
+  }
+  dashboardState.data=data;
+  renderManagementDashboard();
+  show('dashboard-content',true);
+  show('dashboard-loading',false);
+ }catch(e){
+  if(request!==dashboardState.request)return;
+  dashboardState.data=null;
+  error('dashboard-error','Não foi possível carregar o painel: '+e.message);
+  el('dashboard-loading').textContent='Os dados não foram alterados. Tente atualizar novamente.';
+ }finally{
+  if(request===dashboardState.request){
+   dashboardState.busy=false;
+   el('dashboard-refresh').disabled=false;
+  }
+ }
+}
+function dashboardSummary(prefix,summary){
+ el(prefix+'-revenue').textContent=money(summary.faturamento||0);
+ el(prefix+'-ticket').textContent=money(summary.ticket_medio||0);
+ el(prefix+'-count').textContent=String(summary.aplicacoes||0);
+}
+function dashboardDistribution(target,pacotes,total){
+ const box=el(target);box.replaceChildren();
+ const known=Array.isArray(pacotes)?pacotes:[];
+ for(const p of known){
+  const share=Math.min(100,Math.max(0,Number(p.percentual)||0));
+  const item=node('div','','dashboard-dist-item');
+  const label=node('div','','dashboard-dist-label');
+  label.append(node('span',p.codigo+' · '+(dashboardPackageNames[p.codigo]||p.codigo)));
+  label.append(node('strong',share.toLocaleString('pt-BR',{maximumFractionDigits:1})+'% · '+String(p.aplicacoes||0)));
+  const track=node('div','','dashboard-dist-track');
+  const fill=node('div','','dashboard-dist-fill '+('dashboard-dist-'+p.codigo.toLowerCase()));
+  fill.style.width=share+'%';
+  track.append(fill);item.append(label,track);box.append(item);
+ }
+ if(!Number(total))box.append(node('p','Sem serviços registrados neste período.','muted'));
+}
+function dashboardPercentFor(row,pkg){
+ const list=Array.isArray(row?.pacotes)?row.pacotes:[];
+ const found=list.find(p=>p.codigo===pkg);
+ return ((Number(found?.percentual)||0).toLocaleString('pt-BR',{maximumFractionDigits:1}))+'%';
+}
+function dashboardCell(tag,value,cls){
+ const td=node(tag,value,cls||'');
+ return td;
+}
+function dashboardRenderTable(){
+ const body=el('dashboard-month-rows');body.replaceChildren();
+ const totals=el('dashboard-year-row');totals.replaceChildren();
+ const model=dashboardState.data;
+ for(const month of model.meses){
+  const row=node('tr','','');
+  if(month.mes===dashboardState.month)row.classList.add('dashboard-row-selected');
+  const nameCell=node('td','','');
+  const button=node('button',dashboardMonths[month.mes-1],'dashboard-month-link');
+  button.type='button';
+  if(month.mes===dashboardState.month)button.setAttribute('aria-current','true');
+  button.addEventListener('click',()=>{
+   dashboardState.month=month.mes;
+   el('dashboard-month').value=String(month.mes);
+   renderManagementDashboard();
+   el('dashboard-month-title').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  nameCell.append(button);row.append(nameCell);
+  row.append(dashboardCell('td',String(month.aplicacoes||0)));
+  row.append(dashboardCell('td',money(month.faturamento||0)));
+  row.append(dashboardCell('td',money(month.ticket_medio||0)));
+  for(const p of ['TG01','TG02','TG03','TG04'])row.append(dashboardCell('td',dashboardPercentFor(month,p)));
+  body.append(row);
+ }
+ const totalRow=node('tr','','');
+ totalRow.append(dashboardCell('th','Acumulado de '+model.ano));
+ const y=model.acumulado_ano;
+ totalRow.append(dashboardCell('td',String(y.aplicacoes||0)));
+ totalRow.append(dashboardCell('td',money(y.faturamento||0)));
+ totalRow.append(dashboardCell('td',money(y.ticket_medio||0)));
+ for(const p of ['TG01','TG02','TG03','TG04'])totalRow.append(dashboardCell('td',dashboardPercentFor(y,p)));
+ totals.append(totalRow);
+}
+function renderManagementDashboard(){
+ const d=dashboardState.data;
+ if(!d)return;
+ const selected=d.meses.find(x=>x.mes===dashboardState.month);
+ if(!selected)return;
+ el('dashboard-month-title').textContent=dashboardMonths[dashboardState.month-1]+' de '+d.ano;
+ el('dashboard-year-title').textContent='Acumulado de '+d.ano;
+ dashboardSummary('dashboard-month',selected);
+ dashboardSummary('dashboard-year',d.acumulado_ano);
+ dashboardDistribution('dashboard-month-packages',selected.pacotes,selected.aplicacoes);
+ dashboardDistribution('dashboard-year-packages',d.acumulado_ano.pacotes,d.acumulado_ano.aplicacoes);
+ dashboardRenderTable();
+}
+el('home-dashboard').addEventListener('click',loadManagementDashboard);
+el('dashboard-home').addEventListener('click',()=>{dashboardState.request++;section('home');});
+el('dashboard-refresh').addEventListener('click',loadManagementDashboard);
+el('dashboard-year').addEventListener('change',value=>{
+ dashboardState.year=Number(el('dashboard-year').value);
+ loadManagementDashboard();
+});
+el('dashboard-month').addEventListener('change',()=>{
+ dashboardState.month=Number(el('dashboard-month').value);
+ renderManagementDashboard();
+});
+setupDashboardFilters();
