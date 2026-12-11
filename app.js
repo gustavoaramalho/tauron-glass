@@ -102,13 +102,21 @@ function intakeError(msg){error('service-error',msg);el('service-error').scrollI
 function clearIntakeError(){clear('service-error');}
 function selectedPackage(){return packages.find(p=>p[0]===intake.package);}
 function packageCost(m,p){if(!m||!p)return null;let sum=0;for(const surf of p[2]){const field={comp_frente:'area_frente',comp_traseira:'area_traseira',comp_cameras:'area_cameras'}[surf];const n=m[field]===null||m[field]===undefined?NaN:Number(m[field]);if(!Number.isFinite(n)||n<0)return null;sum+=n;}return Math.round((sum*15/197.1546+Number.EPSILON)*100)/100;}
+function serviceDateBounds(){
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
+ const [year,month,day]=today.split('-').map(Number);
+ const first=new Date(Date.UTC(year,month-1,1));first.setUTCMonth(first.getUTCMonth()-6);
+ const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+ first.setUTCDate(Math.min(day,lastDay));
+ return {min:first.toISOString().slice(0,10),max:today};
+}
 function intakeStart(){if(!state.admin){error('data-error','Somente administradores podem registrar atendimentos.');return;}
 for(const id of ['service-search','service-final-price','service-discount-amount','service-discount-pct','service-customer','service-phone','service-email','service-id-value','service-color','service-characteristics','service-notes'])el(id).value='';
 for(const id of ['service-id-verified','service-final-confirm'])el(id).checked=false;
 el('service-id-type').value='';for(const r of document.querySelectorAll('input[name=service-consent]'))r.checked=false;
-el('service-consent-origin').value='presencial';el('service-date').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
+el('service-consent-origin').value='outro';const bounds=serviceDateBounds();el('service-date').min=bounds.min;el('service-date').max=bounds.max;el('service-date').value=bounds.max;
 intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;intake.brand='Todas';
-show('service-identifier-row',false);show('service-verify-row',false);show('service-origin-row',false);clearIntakeError();intakeSearch();intakeStep(1);}
+show('service-identifier-row',false);show('service-verify-row',false);clearIntakeError();intakeSearch();intakeStep(1);}
 function renderIntakeBrandFilters(){
  const group=el('service-brand-filters');group.replaceChildren();
  const brands=['Todas',...new Set(state.models.map(m=>m.fabricante).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')))];
@@ -152,7 +160,7 @@ function intakeNegotiation(){const p=selectedPackage();el('service-package-selec
 el('service-table-price').value=money(intake.table);el('service-final-price').value=currencyField(intake.final);
 updateNegotiation('final');const pending=p[2].some(k=>intake.model[k]===null);show('service-compat-warning',pending);el('service-cost-estimate').textContent=intake.cost===null?'Custo dos insumos: pendente (faltam áreas deste pacote). Não será possível concluir o serviço até cadastrar as áreas.':'Custo estimado dos insumos: '+money(intake.cost)+' (o Supabase calculará novamente ao salvar).';}
 function intakeId(){const entered=!!el('service-id-type').value;show('service-identifier-row',entered);show('service-verify-row',entered);if(!entered){el('service-id-value').value='';el('service-id-verified').checked=false;}}
-function intakeConsent(){const chosen=document.querySelector('input[name=service-consent]:checked')?.value;show('service-origin-row',chosen==='true');}
+function intakeConsent(){/* Consentimento explícito continua obrigatório; origem não é solicitada ao cliente. */}
 function imeiValid(s){if(!/^\d{15}$/.test(s))return false;let sum=0;for(let i=0;i<15;i++){let x=Number(s[i]);if(i%2===1){x*=2;if(x>9)x-=9;}sum+=x;}return sum%10===0;}
 function intakeValidate(step){clearIntakeError();
 if(step===1&&!intake.model)throw Error('Selecione um modelo.');if(step===2&&!intake.package)throw Error('Selecione um pacote.');
@@ -179,6 +187,7 @@ const steps=el('service-steps');steps.replaceChildren();const labels=['Aparelho'
 show('service-prev',n>1);show('service-next',n!==5&&n!==1&&n!==2);show('service-save',n===5);if(n===2)intakePackages();if(n===3)intakeNegotiation();if(n===5)intakeReview();}
 function intakeNext(){try{intakeValidate(intake.step);if(intake.step===3)intakeStep(4);else if(intake.step===4)intakeStep(5);}catch(e){intakeError(e.message);}}
 async function intakeSave(){if(intake.saving)return;try{intakeValidate(3);intakeValidate(4);if(!el('service-final-confirm').checked)throw Error('Marque a autorização final para gravar.');if(!el('service-date').value)throw Error('Informe a data de aplicação.');
+const dateBounds=serviceDateBounds();if(el('service-date').value<dateBounds.min||el('service-date').value>dateBounds.max)throw Error('Data fora do prazo: informe uma aplicação entre '+dateBounds.min+' e '+dateBounds.max+' (últimos 6 meses).');
 const t=el('service-id-type').value;const permission=document.querySelector('input[name=service-consent]:checked').value==='true';const dto={
 modelo_id:intake.model.id,pacote:intake.package,data_aplicacao:el('service-date').value,valor_cobrado:intake.final,
 nome:el('service-customer').value.trim(),telefone:el('service-phone').value.trim(),email:el('service-email').value.trim().toLowerCase()||null,tipo_identificador:t||null,identificador:t?el('service-id-value').value.trim():null,
