@@ -156,3 +156,9 @@ O painel extra `Arquivos de certificados excluídos → Excluir PDFs órfãos` d
 **Pré-carregamento:** os arquivos são preparados no momento em que o usuário seleciona um certificado no histórico ou quando o atendimento é concluído. As opções de envio permanecem desabilitadas até o preparo concluir. O arquivo não é salvo na galeria nem na pasta de downloads para compartilhamento; permanece apenas em memória da página. A opção independente `Baixar PDF` permanece disponível para download voluntário.
 
 **Verificações:** compilação JavaScript, IDs dos elementos e teste simulado da chamada síncrona de `navigator.share` com `File` pronto; bloqueio de envio em dispositivos sem a API. Homologação real de WhatsApp/E-mail ainda depende do teste no celular ou em um sistema com Web Share de arquivos disponível.
+
+## V0.7.14 — Compartilhar em um toque
+
+Homologação no celular confirmou que o compartilhamento nativo já apresenta as opções de WhatsApp, e-mail e outros apps. O submenu intermediário "WhatsApp"/"E-mail" foi retirado da tela de conclusão do atendimento e do módulo Certificados: **Baixar PDF** e **Compartilhar** são as únicas ações. O botão Compartilhar abre diretamente `navigator.share({files:[pdf]})` quando o PDF arquivado já foi preparado em memória e o navegador oferece `navigator.canShare({files:[pdf]})`. Não baixa o PDF e não faz nova emissão nem consome sequencial. Compartilhamento sem anexo é bloqueado. A operação é validada em um único clique, sem chamadas de rede antes de abrir a janela nativa.
+
+**Computador/WhatsApp Web:** navegadores de desktop podem não disponibilizar o compartilhamento nativo de arquivos. Abrir `wa.me` não adiciona um arquivo PDF e não é um substituto. Para compartilhamento direto pelo navegador de desktop será necessária uma integração específica com um provedor de envio compatível, sem garantir anexos pelo WhatsApp Web comum. Nenhuma configuração de Supabase ou dado de atendimento foi modificada nesta versão.
