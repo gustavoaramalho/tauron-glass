@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=01';
+import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=02';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -420,7 +420,8 @@ async function archiveCertificateOnce(row){
   const duplicate=/already exists|already been taken|duplicate|asset already exists/i.test(uploaded.error.message||'');
   if(!duplicate)throw Error('Falha ao arquivar PDF no Supabase: '+String(uploaded.error.message||uploaded.error.statusCode||uploaded.error));
  }
- if(!await archiveExists(path))throw Error('O PDF foi enviado, mas não foi possível confirmar seu arquivamento.');
+ // A operação de upload concluída é a confirmação primária; baixar valida os bytes.
+ // Em caso de duplicidade, recuperamos o arquivo imutável já persistido.
  return fetchStoredCertificate(path);
 }
 async function pdfFile(row){
