@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { certificatePdf, certificateFilename } from './certificate.js?v=05';
+import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=01';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -307,12 +307,12 @@ el('cleanup-submit').addEventListener('click',cleanupSelected);
 
 
 /* V0.7 — Certificados existentes: leitura segura, PDF, segunda via e compartilhamento */
-const certState={items:[],selected:null,result:null,loading:false};
+const certState={items:[],selected:null,result:null,loading:false,masterBlob:null,masterChecked:false};
 function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Documento de homologação sem validade comercial.';}
 function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
 async function loadCertificates(){
  if(!state.admin){error('data-error','Operador sem permissão para consultar certificados.');return;}
- clear('certificates-error');certState.selected=null;show('certificate-actions',false);section('certificates-panel');
+ clear('certificates-error');certState.selected=null;show('certificate-actions',false);section('certificates-panel');void checkMasterStatus();
  const list=el('certificates-list');list.replaceChildren(node('p','Consultando certificados no Supabase…','muted'));
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').order('emitido_em',{ascending:false}).limit(150);
  if(err){error('certificates-error','Falha ao consultar certificados: '+err.message);list.replaceChildren();return;}
@@ -342,21 +342,97 @@ async function fetchResultCertificate(serviceId){
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
  for(const id of ['result-download','result-share','result-whatsapp','result-email'])el(id).disabled=!valid;
- if(valid){certState.result=data;certificateAlert('result-certificate-feedback','PDF disponível. O mesmo número poderá ser consultado no módulo Certificados.');}
+ if(valid){certState.result=data;try{await archiveCertificateOnce(data);certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase. Baixar e compartilhar usarão sempre este mesmo arquivo.');}catch(e){certificateAlert('result-certificate-feedback','Atendimento e número preservados, porém o PDF ainda não foi arquivado: '+e.message+' Acesse Certificados de garantia para configurar o modelo oficial.',true);}}
  else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
-async function pdfFile(row){const pdf=await certificatePdf(row);const blob=pdf.output('blob');return new File([blob],certificateFilename(row),{type:'application/pdf'});}
-async function pdfDownload(row){const pdf=await certificatePdf(row);pdf.save(certificateFilename(row));}
+const CERT_BUCKET='tauron-certificados';
+const MASTER_PATH='homologacao/modelo-oficial.pdf';
+function archivePath(row){return 'homologacao/'+row.id+'.pdf';}
+function missingStorageObject(err){const code=String(err?.statusCode??err?.status??'');return code==='404'||/not found|does not exist|não encontrado/i.test(err?.message||'');}
+async function fetchStoragePdf(path){
+ const {data,error:err}=await db.storage.from(CERT_BUCKET).download(path);
+ if(err){if(missingStorageObject(err))return null;throw Error('Falha ao consultar arquivo armazenado: '+err.message);}
+ if(!data||data.size<1000)throw Error('Arquivo PDF armazenado está vazio ou incompleto.');
+ return data;
+}
+async function getOfficialMaster(){
+ if(certState.masterBlob)return certState.masterBlob;
+ const blob=await fetchStoragePdf(MASTER_PATH);
+ if(!blob)return null;
+ await verifyOfficialTemplate(await blob.arrayBuffer());
+ certState.masterBlob=blob;
+ return blob;
+}
+async function checkMasterStatus(){
+ try{
+  const master=await getOfficialMaster();
+  show('certificate-master-setup',!master);
+  certState.masterChecked=true;
+  el('certificate-master-status').textContent=master?'Modelo oficial disponível.':'Modelo oficial ainda não cadastrado no Supabase.';
+  certificateAlert('certificate-archive-status',master?'Modelo PDF oficial aprovado disponível.':'Cadastre uma única vez o PDF oficial aprovado para ativar o arquivo definitivo de certificados.',false);
+ }catch(e){
+  show('certificate-master-setup',true);
+  el('certificate-master-status').textContent='Erro ao consultar modelo: '+e.message;
+  certificateAlert('certificate-archive-status','Não foi possível validar o modelo oficial: '+e.message,true);
+ }
+}
+async function uploadApprovedMaster(){
+ const btn=el('certificate-master-upload'),file=el('certificate-master-file').files?.[0];
+ if(!file||file.size>5000000){certificateAlert('certificate-archive-status','Selecione um PDF oficial com até 5 MB.',true);return;}
+ btn.disabled=true;
+ try{
+  const bytes=await file.arrayBuffer();
+  await verifyOfficialTemplate(bytes);
+  const {error:err}=await db.storage.from(CERT_BUCKET).upload(MASTER_PATH,file,{upsert:false,contentType:'application/pdf',cacheControl:'3600'});
+  if(err){
+   if(!String(err.statusCode??'').includes('409')&&!/already exists|already been taken|duplicate/i.test(err.message||''))throw Error('Upload bloqueado: '+err.message);
+  }
+  certState.masterBlob=null;await checkMasterStatus();
+  certificateAlert('certificate-archive-status','Modelo oficial validado e registrado. Os PDFs dos certificados serão arquivados uma única vez.');
+ }catch(e){certificateAlert('certificate-archive-status','Não foi possível registrar o modelo: '+e.message,true);}
+ finally{btn.disabled=false;}
+}
+async function archiveCertificateOnce(row){
+ if(row?.situacao!=='ATIVO'||!row?.id)throw Error('Certificado inválido ou cancelado.');
+ const path=archivePath(row);
+ const existing=await fetchStoragePdf(path);
+ if(existing)return existing;
+ const master=await getOfficialMaster();
+ if(!master)throw Error('O PDF oficial aprovado precisa ser cadastrado uma única vez no módulo Certificados.');
+ const bytes=await populateOfficialPdf(await master.arrayBuffer(),row);
+ const blob=new Blob([bytes],{type:'application/pdf'});
+ if(blob.size<1000)throw Error('Falha ao produzir arquivo PDF válido.');
+ const {error:err}=await db.storage.from(CERT_BUCKET).upload(path,blob,{upsert:false,contentType:'application/pdf',cacheControl:'31536000'});
+ if(err&&!String(err.statusCode??'').includes('409')&&!/already exists|already been taken|duplicate/i.test(err.message||''))throw Error('Falha ao arquivar PDF: '+err.message);
+ const stored=await fetchStoragePdf(path);
+ if(!stored)throw Error('Gravação do PDF não foi confirmada pelo Supabase.');
+ return stored;
+}
+async function pdfFile(row){
+ const blob=await archiveCertificateOnce(row);
+ return new File([blob],certificateFilename(row),{type:'application/pdf'});
+}
+async function pdfDownload(row){
+ const blob=await archiveCertificateOnce(row);
+ const url=URL.createObjectURL(blob);
+ try{
+  const link=document.createElement('a');
+  link.href=url;link.download=certificateFilename(row);
+  document.body.append(link);link.click();link.remove();
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),60000);}
+}
+el('certificate-master-file').addEventListener('change',()=>{el('certificate-master-upload').disabled=!el('certificate-master-file').files?.length;});
+el('certificate-master-upload').addEventListener('click',uploadApprovedMaster);
 function feedback(scope,msg,bad=false){certificateAlert(scope==='result'?'result-certificate-feedback':'certificate-feedback',msg,bad);}
 async function performCertificateAction(scope,action){
  try{
   const row=certificateRow(scope);
   if(action==='download'){
-   await pdfDownload(row);feedback(scope,'PDF gerado para download. O certificado mantém o número '+row.numero+'.');return;
+   await pdfDownload(row);feedback(scope,'PDF recuperado do arquivo privado do Supabase, preservando o número '+row.numero+'.');return;
   }
   if(action==='whatsapp'||action==='email'){
-   // Browser URLs do not support attaching local PDFs. Generate/download the file first.
+   // Browser URLs do not support attaching local PDFs. Download the stored PDF first.
    await pdfDownload(row);
    const msg='Segue o certificado '+row.numero+' da Tauron Glass. Documento fictício de homologação, sem validade comercial. Anexar o PDF baixado nesta mensagem.';
    const url=action==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(msg):
