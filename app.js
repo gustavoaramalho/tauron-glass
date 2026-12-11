@@ -350,7 +350,7 @@ async function fetchResultCertificate(serviceId){
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
  for(const id of ['result-download','result-share','result-whatsapp','result-email'])el(id).disabled=!valid;
- if(valid){certState.result=data;try{await archiveCertificateOnce(data);certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase. Baixar e compartilhar usarão sempre este mesmo arquivo.');}catch(e){certificateAlert('result-certificate-feedback','Atendimento e número preservados, porém o PDF ainda não foi arquivado: '+e.message+' Acesse Certificados de garantia para configurar o modelo oficial.',true);}}
+ if(valid){certState.result=data;try{await archiveCertificateOnce(data);certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase. Baixar e compartilhar usarão sempre este mesmo arquivo.');}catch(e){certificateAlert('result-certificate-feedback','Atendimento e número preservados, porém o PDF ainda não foi arquivado: '+e.message+' Você pode tentar novamente pelo botão Baixar PDF ou no módulo Certificados de garantia, sem criar outro atendimento.',true);}}
  else certificateAlert('result-certificate-feedback','Atendimento salvo no Supabase, mas o PDF não foi carregado: '+(err?.message||'certificado não encontrado')+'. Acesse o módulo Certificados para tentar novamente.',true);
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
