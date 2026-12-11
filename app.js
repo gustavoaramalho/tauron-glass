@@ -408,12 +408,16 @@ async function fetchResultCertificate(serviceId){
  certState.result=null;certificateAlert('result-certificate-feedback','');toggleShareMenu('result',false);
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
- for(const id of ['result-download','result-share','result-whatsapp','result-email'])el(id).disabled=!valid;
+ for(const id of ['result-download','result-share'])el(id).disabled=!valid;
+ for(const id of shareButtonIds('result'))el(id).disabled=true;
  if(valid){
   certState.result=data;
   try{
    await prepareShareFile(data);
-   certificateAlert('result-certificate-feedback','PDF oficial armazenado no Supabase e preparado para compartilhar como anexo, sem download manual.');
+   if(certState.result?.id===data.id){
+    for(const id of shareButtonIds('result'))el(id).disabled=false;
+    certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase e preparado como anexo. Selecione WhatsApp ou E-mail pelo compartilhamento do sistema.');
+   }
   }catch(e){
    certificateAlert('result-certificate-feedback','Atendimento e número preservados. Não foi possível preparar o PDF: '+e.message+'. Consulte Certificados de garantia para tentar novamente.',true);
   }
