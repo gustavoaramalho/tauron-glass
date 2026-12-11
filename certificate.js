@@ -1,4 +1,4 @@
-import { certificateLogo } from './certificate-logo.js?v=02';
+import { certificateLogo } from './certificate-logo.js?v=03';
 
 const C={ivory:[250,247,239],ink:[37,34,28],gold:[167,123,46],light:[232,224,205],gray:[107,102,94]};
 const packages={
