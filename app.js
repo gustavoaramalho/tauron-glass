@@ -398,14 +398,14 @@ function renderCertificates(){
  }
 }
 function selectCertificate(row){
- certState.selected=row;certificateAlert('certificate-feedback','');toggleShareMenu('selected',false);
+ certState.selected=row;certificateAlert('certificate-feedback','');
  el('certificate-selected-title').textContent=row.numero+' — PDF de garantia';
  el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+row.pacote+' · Emitido em '+String(row.emitido_em).slice(0,10);
  show('certificate-actions',true);el('certificate-actions').scrollIntoView({block:'nearest',behavior:'smooth'});
  prepareShareForScreen('selected',row);
 }
 async function fetchResultCertificate(serviceId){
- certState.result=null;certificateAlert('result-certificate-feedback','');toggleShareMenu('result',false);
+ certState.result=null;certificateAlert('result-certificate-feedback','');
  const {data,error:err}=await db.from('certificados_tauron_app').select('*').eq('servico_id',serviceId).maybeSingle();
  const valid=!!data&&!err;
  for(const id of ['result-download','result-share'])el(id).disabled=!valid;
@@ -416,7 +416,7 @@ async function fetchResultCertificate(serviceId){
    await prepareShareFile(data);
    if(certState.result?.id===data.id){
     for(const id of shareButtonIds('result'))el(id).disabled=false;
-    certificateAlert('result-certificate-feedback','PDF oficial arquivado no Supabase e preparado como anexo. Selecione WhatsApp ou E-mail pelo compartilhamento do sistema.');
+    certificateAlert('result-certificate-feedback','PDF oficial arquivado e pronto para compartilhar como anexo. Toque em Compartilhar para escolher o aplicativo.');
    }
   }catch(e){
    certificateAlert('result-certificate-feedback','Atendimento e número preservados. Não foi possível preparar o PDF: '+e.message+'. Consulte Certificados de garantia para tentar novamente.',true);
@@ -513,7 +513,7 @@ function prepareShareFile(row){
  return task;
 }
 function shareButtonIds(scope){
- return scope==='result'?['result-whatsapp','result-email']:['certificate-whatsapp','certificate-email'];
+ return [scope==='result'?'result-share':'certificate-share'];
 }
 function prepareShareForScreen(scope,row){
  for(const id of shareButtonIds(scope))el(id).disabled=true;
@@ -521,7 +521,7 @@ function prepareShareForScreen(scope,row){
  prepareShareFile(row).then(()=>{
   if(certificateRowOrNull(scope)?.id!==row.id)return;
   for(const id of shareButtonIds(scope))el(id).disabled=false;
-  feedback(scope,'PDF preparado. Escolha WhatsApp ou E-mail; no celular, selecione o aplicativo na janela de compartilhamento do sistema.');
+  feedback(scope,'PDF pronto para compartilhar. Toque em Compartilhar e escolha o aplicativo diretamente no sistema.');
  }).catch(e=>{
   if(certificateRowOrNull(scope)?.id!==row.id)return;
   feedback(scope,'Não foi possível preparar o arquivo para envio: '+e.message,true);
@@ -546,53 +546,52 @@ function performCertificateAction(scope,action){
    .catch(e=>feedback(scope,'Não foi possível baixar o PDF: '+e.message,true));
   return;
  }
- if(action!=='whatsapp'&&action!=='email')return;
+ if(action!=='share')return;
  const file=certShareCache.files.get(row.id);
- if(!file){feedback(scope,'O certificado ainda está sendo preparado. Após a mensagem de confirmação, tente compartilhar novamente.',true);return;}
- const appName=action==='whatsapp'?'WhatsApp':'o aplicativo de e-mail';
- // Não recorrer a wa.me / mailto: esses links NÃO enviam anexos.
- // O seletor nativo permite enviar o File diretamente ao app escolhido.
- if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'){
-  feedback(scope,'Este navegador não oferece compartilhamento de PDF como anexo. Não abrimos uma mensagem sem o arquivo. Tente abrir o app no celular com compartilhamento nativo; no computador é necessária uma integração de envio específica.',true);
+ if(!file){
+  feedback(scope,'O certificado ainda está sendo preparado. Aguarde a confirmação para compartilhar.',true);
   return;
  }
- let allowed=false;
- try{allowed=navigator.canShare({files:[file]});}catch(e){allowed=false;}
- if(!allowed){
-  feedback(scope,'Este dispositivo não permite compartilhar este PDF como anexo pelo navegador. Nenhuma mensagem sem arquivo foi aberta.',true);
+ // A escolha entre WhatsApp, e-mail e outros apps é do sistema operacional.
+ // Não usar wa.me ou mailto: porque não anexam o PDF.
+ if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'){
+  feedback(scope,'Este navegador não permite compartilhar PDF como anexo. O WhatsApp Web não aceita anexos por um link comum; use o compartilhamento nativo do celular. Nenhuma mensagem sem anexo foi aberta.',true);
+  return;
+ }
+ let compatible=false;
+ try{compatible=navigator.canShare({files:[file]});}catch(e){compatible=false;}
+ if(!compatible){
+  feedback(scope,'O compartilhamento de PDF como anexo não está disponível neste dispositivo. Nenhuma mensagem sem arquivo foi aberta.',true);
   return;
  }
  try{
-  // Chamar IMEDIATAMENTE no clique, antes de qualquer await ou consulta.
-  const promise=navigator.share({
+  // A chamada deve ocorrer diretamente no clique, sem await de rede.
+  const pending=navigator.share({
    files:[file],
    title:'Certificado Tauron Glass '+row.numero,
    text:'Certificado Tauron Glass '+row.numero+' — homologação, sem validade comercial.'
   });
-  feedback(scope,'Na janela de compartilhamento, escolha '+appName+'. O arquivo PDF já foi incluído como anexo.');
-  promise.then(()=>{
-   feedback(scope,'Arquivo entregue ao compartilhamento do dispositivo. Confirme o destinatário e o envio no aplicativo escolhido.');
+  feedback(scope,'Certificado anexado. Escolha WhatsApp, E-mail ou outro aplicativo na janela do sistema.');
+  pending.then(()=>{
+   feedback(scope,'Compartilhamento concluído no dispositivo. Confirme o destinatário e o envio no aplicativo escolhido.');
   }).catch(e=>{
-   if(e?.name==='AbortError'){feedback(scope,'Compartilhamento cancelado. O certificado permanece arquivado no Supabase.');return;}
-   feedback(scope,'Não foi possível compartilhar o PDF com anexo: '+(e.message||e.name||'erro desconhecido'),true);
+   if(e?.name==='AbortError'){
+    feedback(scope,'Compartilhamento cancelado. O certificado permanece arquivado no Supabase.');
+    return;
+   }
+   feedback(scope,'Não foi possível compartilhar o PDF: '+(e.message||e.name||'erro desconhecido'),true);
   });
- }catch(e){feedback(scope,'Não foi possível abrir o compartilhamento com anexo: '+(e.message||e.name||'erro desconhecido'),true);}
+ }catch(e){
+  feedback(scope,'Não foi possível abrir o compartilhamento: '+(e.message||e.name||'erro desconhecido'),true);
+ }
 }
-function toggleShareMenu(scope,force){
- const prefix=scope==='result'?'result':'certificate';
- const target=prefix+'-share-options',btn=prefix+'-share';
- const opening=force===undefined?el(target).classList.contains('hidden'):!!force;
- show(target,opening);el(btn).setAttribute('aria-expanded',String(opening));
-}
-el('certificate-share').addEventListener('click',()=>toggleShareMenu('selected'));
-el('result-share').addEventListener('click',()=>toggleShareMenu('result'));
+el('certificate-share').addEventListener('click',()=>performCertificateAction('selected','share'));
+el('result-share').addEventListener('click',()=>performCertificateAction('result','share'));
 el('home-certificates').addEventListener('click',loadCertificates);
 el('certificates-home').addEventListener('click',()=>section('home'));
 el('certificates-refresh').addEventListener('click',loadCertificates);
 el('certificates-search').addEventListener('input',renderCertificates);
-for(const [id,scope,action] of [
- ['certificate-download','selected','download'],
- ['certificate-whatsapp','selected','whatsapp'],['certificate-email','selected','email'],
- ['result-download','result','download'],
- ['result-whatsapp','result','whatsapp'],['result-email','result','email']
-])el(id).addEventListener('click',()=>performCertificateAction(scope,action));
+for(const [id,scope] of [
+ ['certificate-download','selected'],
+ ['result-download','result']
+])el(id).addEventListener('click',()=>performCertificateAction(scope,'download'));
