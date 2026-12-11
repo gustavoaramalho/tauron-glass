@@ -169,3 +169,28 @@
  .client-row{flex-direction:column;align-items:stretch;gap:8px}
  .client-row-count{text-align:left}
 }
+
+
+/* V0.7.23 — Acompanhamento de pós-venda */
+.post-sale-kpis{margin:20px 0 15px}
+.post-sale-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.post-sale-toolbar p{margin:0;max-width:570px;font-size:.85rem}
+.post-sale-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:22px 0}
+.post-sale-tabs button{padding:13px 6px;min-height:48px;font-size:.91rem}
+.post-sale-tab-active{background:#483a22!important;border-color:#d8b46b!important;color:#ffe2aa!important;font-weight:750}
+.post-sale-client-name{font-size:1.06rem;color:#e3cd95;margin:0 0 9px}
+.post-sale-card{min-width:0}
+.post-sale-card p{line-height:1.55}
+.post-sale-upcoming-date{color:#cfb685;font-weight:600}
+#post-sale-log-box{border-color:#a78b53;margin-top:20px}
+#post-sale-log-box label{margin-top:14px}
+#post-sale-log-box select,#post-sale-log-box textarea{width:100%;padding:12px;border:1px solid #666;border-radius:9px;background:#272727;color:#fff;font:inherit}
+#post-sale-log-box .confirm{display:flex;flex-direction:row;align-items:flex-start;gap:11px;margin:15px 0;line-height:1.5}
+#post-sale-log-box .confirm input{width:19px;height:19px;flex-shrink:0;margin-top:2px}
+@media(max-width:630px){
+ .post-sale-tabs{grid-template-columns:1fr 1fr}
+ .post-sale-tabs button:last-child{grid-column:span 2}
+ .post-sale-toolbar button{width:100%}
+ .post-sale-kpis{grid-template-columns:1fr 1fr}
+ .post-sale-kpis .dashboard-kpi:last-child{grid-column:span 2}
+}
