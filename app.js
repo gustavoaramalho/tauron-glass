@@ -1026,8 +1026,12 @@ function postSaleOpenWhatsApp(item){
  if(!phone){error('post-sale-error','Telefone inválido para WhatsApp. Atualize o cadastro em Clientes.');return;}
  const target='https://wa.me/'+phone+'?text='+encodeURIComponent(postSaleMessage(item));
  // Abre apenas texto pré-preenchido no WhatsApp. Não envia automaticamente nem grava contato.
- const tab=window.open(target,'_blank','noopener,noreferrer');
- if(!tab)error('post-sale-error','Seu navegador bloqueou a nova janela do WhatsApp. Permita pop-ups para abrir o contato.');
+ try{
+  // A opção noopener pode retornar null mesmo quando a janela abre: não confundir com bloqueio.
+  window.open(target,'_blank','noopener,noreferrer');
+ }catch(e){
+  error('post-sale-error','Não foi possível abrir o WhatsApp: '+e.message);
+ }
 }
 function postSaleRender(){
  const d=postSaleState.data;if(!d)return;
