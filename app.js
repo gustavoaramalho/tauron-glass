@@ -238,8 +238,16 @@ async function cancelSelected(){
   const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
   serviceHistoryState.saving=false;el('cancel-submit').disabled=false;
   if(err){error('history-message','Supabase recusou o cancelamento: '+err.message);return;}
+  // O registro e seu numero sao preservados para auditoria; o PDF cancelado
+  // e removido do bucket privado, sem alterar os demais certificados.
+  let archiveError=null;
+  if(item.certificado_id){
+    const removed=await db.storage.from('tauron-certificados').remove(['homologacao/'+item.certificado_id+'.pdf']);
+    if(removed.error)archiveError=removed.error.message;
+  }
   serviceHistoryState.selected=null;
   await loadServiceHistory();
+  if(archiveError)error('history-message','Atendimento cancelado, mas a exclusão do PDF arquivado precisa de revisão: '+archiveError);
 }
 el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;show('cancel-box',false)});
 el('cancel-submit').addEventListener('click',cancelSelected);
