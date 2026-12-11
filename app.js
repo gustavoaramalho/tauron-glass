@@ -187,6 +187,7 @@ el('history-refresh').addEventListener('click',loadServiceHistory);
 
 /* Historico: cancelamento logico, sem apagar certificados ou reutilizar numeros */
 const serviceHistoryState={entries:[],selected:null,saving:false,cleanupTarget:null,cleanupPreview:null,cleaning:false};
+const orphanCleanupState={paths:[],busy:false};
 const hNode=(tag,text,cls)=>node(tag,text,cls);
 async function loadServiceHistory(){
   if(!state.admin){error('data-error','Somente administrador pode consultar historico.');return;}
@@ -202,7 +203,7 @@ async function loadServiceHistory(){
   else if(ind){summary.append(hNode('strong',String(ind.atendimentos_ativos)+' ativos'));
     summary.append(hNode('span',String(ind.atendimentos_cancelados)+' cancelados · Faturamento válido: '+money(ind.faturamento_ativo||0),'muted'));}
   container.replaceChildren();
-  if(!serviceHistoryState.entries.length){container.append(hNode('p','Nenhum atendimento encontrado.','muted'));return;}
+  if(!serviceHistoryState.entries.length){container.append(hNode('p','Nenhum atendimento encontrado.','muted'));await scanOrphanPdfs();return;}
   for(const item of serviceHistoryState.entries){
     const card=hNode('div','','history-service-card');
     const top=hNode('div','','history-line');top.append(hNode('strong',item.certificado_numero||'Sem número'),hNode('span',item.situacao==='CANCELADO'?'Cancelado':'Ativo',item.situacao==='CANCELADO'?'cancelled-label':'active-label'));card.append(top);
@@ -222,7 +223,59 @@ async function loadServiceHistory(){
     }
     container.append(card);
   }
+  await scanOrphanPdfs();
 }
+
+/* V0.7.10: PDF orphan cleanup via Supabase Storage API, not SQL DELETE. */
+async function findOrphanCertificatePdfs(){
+ const [listing,certificates]=await Promise.all([
+   db.storage.from('tauron-certificados').list('homologacao',{limit:1000}),
+   db.from('certificados_tauron_app').select('id')
+ ]);
+ if(listing.error)throw Error('Storage: '+(listing.error.message||listing.error.statusCode||'falha ao listar'));
+ if(certificates.error)throw Error('Certificados: '+certificates.error.message);
+ const activeIds=new Set((certificates.data||[]).map(c=>c.id));
+ const namePattern=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/;
+ return (listing.data||[])
+  .map(f=>{const match=namePattern.exec(f.name);return match&&!activeIds.has(match[1])?'homologacao/'+f.name:null;})
+  .filter(Boolean);
+}
+async function scanOrphanPdfs(){
+ show('orphan-cleanup',false);el('orphan-check').checked=false;el('orphan-delete').disabled=true;
+ orphanCleanupState.paths=[];
+ try{
+  const paths=await findOrphanCertificatePdfs();
+  orphanCleanupState.paths=paths;
+  if(paths.length){
+   el('orphan-preview').textContent=paths.length+' PDF(s) sem certificado ativo foram encontrados no armazenamento privado. Eles podem ser excluídos sem alterar atendimentos ou números reservados. O modelo oficial não será apagado.';
+   show('orphan-cleanup',true);
+  }
+ }catch(e){error('history-message','Não foi possível verificar PDFs órfãos: '+e.message);}
+}
+async function deleteOrphanPdfs(){
+ if(orphanCleanupState.busy||!el('orphan-check').checked||!orphanCleanupState.paths.length)return;
+ orphanCleanupState.busy=true;el('orphan-delete').disabled=true;
+ try{
+  const approved=new Set(orphanCleanupState.paths);
+  const fresh=await findOrphanCertificatePdfs();
+  const paths=fresh.filter(p=>approved.has(p));
+  if(!paths.length)throw Error('Nenhum dos arquivos selecionados continua elegível para exclusão.');
+  const {error:err}=await db.storage.from('tauron-certificados').remove(paths);
+  if(err)throw Error(err.message||String(err.statusCode)||'Erro na exclusão');
+  const remaining=await findOrphanCertificatePdfs();
+  const left=remaining.filter(p=>approved.has(p));
+  if(left.length)throw Error('A exclusão não foi concluída para '+left.length+' arquivo(s); nenhum atendimento foi alterado.');
+  await scanOrphanPdfs();
+  el('history-success').textContent=paths.length+' PDF(s) órfão(s) excluído(s) do Supabase Storage. Certificados ativos, modelo oficial e números reservados preservados.';
+  show('history-success',true);
+ }catch(e){error('history-message','Falha ao excluir PDFs órfãos: '+e.message);}
+ finally{orphanCleanupState.busy=false;el('orphan-delete').disabled=!el('orphan-check').checked||!orphanCleanupState.paths.length;}
+}
+el('orphan-check').addEventListener('change',checked=>{
+ el('orphan-delete').disabled=!checked||!orphanCleanupState.paths.length||orphanCleanupState.busy;
+});
+el('orphan-delete').addEventListener('click',deleteOrphanPdfs);
+
 function openCancellation(item){
   serviceHistoryState.selected=item;el('cancel-target').textContent=item.certificado_numero+' — '+item.cliente_nome+' — '+item.fabricante+' '+item.modelo;
   el('cancel-reason').value='';el('cancel-confirm').checked=false;clear('history-message');
