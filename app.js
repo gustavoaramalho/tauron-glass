@@ -315,7 +315,7 @@ el('cleanup-submit').addEventListener('click',cleanupSelected);
 
 
 /* V0.7 — Certificados existentes: leitura segura, PDF, segunda via e compartilhamento */
-const certState={items:[],selected:null,result:null,loading:false,masterBlob:null,masterChecked:false};
+const certState={items:[],selected:null,result:null,loading:false,masterBytes:null,masterPromise:null,masterChecked:false};
 function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Documento de homologação sem validade comercial.';}
 function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
 async function loadCertificates(){
@@ -355,67 +355,60 @@ async function fetchResultCertificate(serviceId){
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
 const CERT_BUCKET='tauron-certificados';
-const MASTER_PATH='homologacao/modelo-oficial.pdf';
 function archivePath(row){return 'homologacao/'+row.id+'.pdf';}
-function missingStorageObject(err){const code=String(err?.statusCode??err?.status??'');return code==='404'||/not found|does not exist|não encontrado/i.test(err?.message||'');}
-async function fetchStoragePdf(path){
- const {data,error:err}=await db.storage.from(CERT_BUCKET).download(path);
- if(err){if(missingStorageObject(err))return null;throw Error('Falha ao consultar arquivo armazenado: '+err.message);}
- if(!data||data.size<1000)throw Error('Arquivo PDF armazenado está vazio ou incompleto.');
- return data;
-}
-async function getOfficialMaster(){
- if(certState.masterBlob)return certState.masterBlob;
- const blob=await fetchStoragePdf(MASTER_PATH);
- if(!blob)return null;
- await verifyOfficialTemplate(await blob.arrayBuffer());
- certState.masterBlob=blob;
- return blob;
+async function officialMasterBytes(){
+ if(certState.masterBytes)return certState.masterBytes;
+ if(!certState.masterPromise){
+  certState.masterPromise=(async()=>{
+   const {officialMasterBase64}=await import('./approved-master.js?v=01');
+   const decoded=atob(officialMasterBase64);
+   const bytes=new Uint8Array(decoded.length);
+   for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+   await verifyOfficialTemplate(bytes);
+   certState.masterBytes=bytes;
+   return bytes;
+  })().catch(e=>{certState.masterPromise=null;throw e;});
+ }
+ return certState.masterPromise;
 }
 async function checkMasterStatus(){
  try{
-  const master=await getOfficialMaster();
-  show('certificate-master-setup',!master);
+  await officialMasterBytes();
   certState.masterChecked=true;
-  el('certificate-master-status').textContent=master?'Modelo oficial disponível.':'Modelo oficial ainda não cadastrado no Supabase.';
-  certificateAlert('certificate-archive-status',master?'Modelo PDF oficial aprovado disponível.':'Cadastre uma única vez o PDF oficial aprovado para ativar o arquivo definitivo de certificados.',false);
- }catch(e){
-  show('certificate-master-setup',true);
-  el('certificate-master-status').textContent='Erro ao consultar modelo: '+e.message;
-  certificateAlert('certificate-archive-status','Não foi possível validar o modelo oficial: '+e.message,true);
- }
+  certificateAlert('certificate-archive-status','Modelo oficial aprovado já está incorporado ao aplicativo. Cada certificado é arquivado uma única vez no Supabase.');
+ }catch(e){certificateAlert('certificate-archive-status','Falha de integridade do modelo oficial: '+e.message,true);}
 }
-async function uploadApprovedMaster(){
- const btn=el('certificate-master-upload'),file=el('certificate-master-file').files?.[0];
- if(!file||file.size>5000000){certificateAlert('certificate-archive-status','Selecione um PDF oficial com até 5 MB.',true);return;}
- btn.disabled=true;
- try{
-  const bytes=await file.arrayBuffer();
-  await verifyOfficialTemplate(bytes);
-  const {error:err}=await db.storage.from(CERT_BUCKET).upload(MASTER_PATH,file,{upsert:false,contentType:'application/pdf',cacheControl:'3600'});
-  if(err){
-   if(!String(err.statusCode??'').includes('409')&&!/already exists|already been taken|duplicate/i.test(err.message||''))throw Error('Upload bloqueado: '+err.message);
-  }
-  certState.masterBlob=null;await checkMasterStatus();
-  certificateAlert('certificate-archive-status','Modelo oficial validado e registrado. Os PDFs dos certificados serão arquivados uma única vez.');
- }catch(e){certificateAlert('certificate-archive-status','Não foi possível registrar o modelo: '+e.message,true);}
- finally{btn.disabled=false;}
+async function archiveExists(path){
+ const fileName=path.split('/').pop();
+ const {data,error:err}=await db.storage.from(CERT_BUCKET).list('homologacao',{limit:100,search:fileName});
+ if(err)throw Error('Falha ao consultar a lista de certificados: '+String(err.message||err.statusCode||err));
+ return (data||[]).some(item=>item.name===fileName);
+}
+async function fetchStoredCertificate(path){
+ const {data,error:err}=await db.storage.from(CERT_BUCKET).download(path);
+ if(err)throw Error('Falha ao baixar PDF arquivado: '+String(err.message||err.statusCode||err));
+ if(!data||data.size<1000)throw Error('O PDF arquivado está vazio ou incompleto.');
+ if((data.type||'').includes('pdf')===false){
+  const header=new TextDecoder().decode(await data.slice(0,5).arrayBuffer());
+  if(header!=='%PDF-')throw Error('O arquivo armazenado não é um PDF válido.');
+ }
+ return data;
 }
 async function archiveCertificateOnce(row){
  if(row?.situacao!=='ATIVO'||!row?.id)throw Error('Certificado inválido ou cancelado.');
  const path=archivePath(row);
- const existing=await fetchStoragePdf(path);
- if(existing)return existing;
- const master=await getOfficialMaster();
- if(!master)throw Error('O PDF oficial aprovado precisa ser cadastrado uma única vez no módulo Certificados.');
- const bytes=await populateOfficialPdf(await master.arrayBuffer(),row);
+ if(await archiveExists(path))return fetchStoredCertificate(path);
+ const bytes=await populateOfficialPdf(await officialMasterBytes(),row);
  const blob=new Blob([bytes],{type:'application/pdf'});
- if(blob.size<1000)throw Error('Falha ao produzir arquivo PDF válido.');
- const {error:err}=await db.storage.from(CERT_BUCKET).upload(path,blob,{upsert:false,contentType:'application/pdf',cacheControl:'31536000'});
- if(err&&!String(err.statusCode??'').includes('409')&&!/already exists|already been taken|duplicate/i.test(err.message||''))throw Error('Falha ao arquivar PDF: '+err.message);
- const stored=await fetchStoragePdf(path);
- if(!stored)throw Error('Gravação do PDF não foi confirmada pelo Supabase.');
- return stored;
+ if(blob.size<1000)throw Error('O gerador retornou um documento vazio.');
+ const uploaded=await db.storage.from(CERT_BUCKET).upload(path,blob,{upsert:false,contentType:'application/pdf',cacheControl:'31536000'});
+ if(uploaded.error){
+  // Outro atendimento/dispositivo pode ter concluído o arquivamento simultaneamente.
+  const duplicate=/already exists|already been taken|duplicate|asset already exists/i.test(uploaded.error.message||'');
+  if(!duplicate)throw Error('Falha ao arquivar PDF no Supabase: '+String(uploaded.error.message||uploaded.error.statusCode||uploaded.error));
+ }
+ if(!await archiveExists(path))throw Error('O PDF foi enviado, mas não foi possível confirmar seu arquivamento.');
+ return fetchStoredCertificate(path);
 }
 async function pdfFile(row){
  const blob=await archiveCertificateOnce(row);
@@ -430,8 +423,6 @@ async function pdfDownload(row){
   document.body.append(link);link.click();link.remove();
  }finally{setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }
-el('certificate-master-file').addEventListener('change',()=>{el('certificate-master-upload').disabled=!el('certificate-master-file').files?.length;});
-el('certificate-master-upload').addEventListener('click',uploadApprovedMaster);
 function feedback(scope,msg,bad=false){certificateAlert(scope==='result'?'result-certificate-feedback':'certificate-feedback',msg,bad);}
 async function performCertificateAction(scope,action){
  try{
