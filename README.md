@@ -138,3 +138,11 @@ A política SELECT foi corrigida para permitir ao administrador autenticado cons
 Foi adicionado um painel em Histórico de atendimentos que procura PDFs `homologacao/<uuid>.pdf` sem certificado ativo, valida a lista antes da exclusão e requer um checkbox. Não inclui `homologacao/modelo-oficial.pdf` e preserva PDFs associados aos certificados ativos. Após excluir via Storage API, verifica novamente a listagem e informa o resultado. Isso funciona mesmo quando o atendimento já foi apagado do histórico.
 
 **Limitação operacional desta correção:** a publicação da ferramenta e a consulta RLS foram testadas, mas o PDF órfão de TG-2026-0004 permanece até o administrador executar a exclusão no próprio app. A operação não é executada por SQL nem por uma ferramenta sem API Storage.
+
+## V0.7.11 — Exclusão integrada de PDF (sem etapa adicional)
+
+**Regra homologada no código:** ao confirmar o cancelamento pelo checkbox, o app chama `cancelar_atendimento_tauron`, recebe `certificado_id_cancelado` (guardado também em `tauron.servicos`) e remove o PDF correspondente no mesmo fluxo pela API Supabase Storage. A interface só apresenta sucesso após a remoção/checagem; se ocorrer falha de Storage, informa que o atendimento foi cancelado mas o PDF precisa de nova tentativa. **Na limpeza definitiva do registro**, o app verifica e remove novamente qualquer PDF remanescente ANTES de apagar o serviço/cliente/aparelho; se o Storage falhar, a exclusão definitiva é bloqueada para evitar objetos órfãos.
+
+O painel extra `Arquivos de certificados excluídos → Excluir PDFs órfãos` da V0.7.10 foi retirado. Não há mais confirmação separada para PDF: só a confirmação do atendimento. Somente administradores ativos no ambiente de homologação podem excluir. A política de DELETE em Storage não permite apagar PDFs de certificados que continuem ativos, e o modelo `homologacao/modelo-oficial.pdf` fica protegido. O número usado continua reservado.
+
+**Testes:** função SQL de cancelar e limpar validada em uma transação reversível; verificação final: TG-2026-0004 não existe mais como serviço, cliente ou certificado, seu PDF foi excluído e o número continua reservado. Os dois certificados históricos TG-2026-0001 e TG-2026-0002 permanecem intactos. O fluxo completo de UI + Storage para uma próxima exclusão ainda requer homologação no navegador; não criar dados reais para ensaio.
