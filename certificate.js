@@ -48,27 +48,38 @@ function logoSemFundo(){
      ctx.drawImage(img,0,0);
      const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
      const pixels=frame.data,w=canvas.width,h=canvas.height;
-     // Remover somente os pixels escuros conectados ao contorno exterior.
-     // O preto dentro do escudo permanece intacto por estar isolado
-     // da borda da imagem pelo contorno metalico dourado.
-     const visited=new Uint8Array(w*h), queue=new Int32Array(w*h);
-     let head=0,tail=0;
-     function enqueue(pos){
-      if(visited[pos])return;
-      visited[pos]=1;
-      const k=pos*4;
-      if(Math.max(pixels[k],pixels[k+1],pixels[k+2])>=108)return;
-      queue[tail++]=pos;
+     // O arquivo JPEG possui preto opaco nas bordas. O limite visivel
+     // dourado/prateado do emblema e calculado por linha; apenas a area
+     // entre os extremos do emblema fica opaca. O preto interno permanece.
+     // Esta extracao foi comparada contra o PNG RGBA oficial aprovado.
+     let alphaCount=0,transparentCount=0;
+     for(let y=0;y<h;y++){
+      let left=w,right=-1;
+      for(let x=0;x<w;x++){
+       const k=(y*w+x)*4;
+       if(Math.max(pixels[k],pixels[k+1],pixels[k+2])>=105){
+        if(x<left)left=x;
+        if(x>right)right=x;
+       }
+      }
+      // Margem de 1px para nao cortar as bordas do escudo.
+      left=Math.max(0,left-1);
+      right=Math.min(w-1,right+1);
+      for(let x=0;x<w;x++){
+       const k=(y*w+x)*4;
+       if(right<left||x<left||x>right){
+        pixels[k+3]=0;
+        transparentCount++;
+       }else{
+        pixels[k+3]=255;
+        alphaCount++;
+       }
+      }
      }
-     for(let x=0;x<w;x++){enqueue(x);enqueue((h-1)*w+x);}
-     for(let y=0;y<h;y++){enqueue(y*w);enqueue(y*w+w-1);}
-     while(head<tail){
-      const pos=queue[head++], k=pos*4, x=pos%w, y=Math.floor(pos/w);
-      pixels[k+3]=0;
-      if(x>0)enqueue(pos-1);
-      if(x+1<w)enqueue(pos+1);
-      if(y>0)enqueue(pos-w);
-      if(y+1<h)enqueue(pos+w);
+     // Nao aceitar um logotipo que ainda seja um retangulo opaco.
+     if(transparentCount<w*h/5||alphaCount<w*h/10 ||
+        pixels[3]!==0||pixels[(w-1)*4+3]!==0){
+      throw Error('Falha ao remover o fundo externo do logotipo');
      }
      ctx.putImageData(frame,0,0);
      resolve(canvas.toDataURL('image/png'));
@@ -83,6 +94,7 @@ function logoSemFundo(){
 async function placeOfficialLogo(pdf,centerX,topY,maxWidth,maxHeight){
  const png=await logoSemFundo();
  const image=pdf.getImageProperties(png);
+ if(image.fileType!=='PNG')throw Error('O logotipo deve ser PNG transparente');
  const scale=Math.min(maxWidth/image.width,maxHeight/image.height);
  const width=image.width*scale,height=image.height*scale;
  pdf.addImage(png,'PNG',centerX-width/2,topY,width,height);
@@ -94,7 +106,7 @@ export async function certificatePdf(row){
  if(!row?.numero||!row?.dados_emissao||row.situacao!=='ATIVO')throw Error('Certificado inexistente ou atendimento cancelado.');
  const d=row.dados_emissao;
  const pdf=new ctor({orientation:'portrait',unit:'mm',format:'a4',compress:true});
- pdf.setProperties({title:'Tauron Glass - '+row.numero,subject:'Certificado ilustrativo de homologação',author:'Tauron Glass'});
+ pdf.setProperties({title:'Tauron Glass - '+row.numero,subject:'Certificado ilustrativo de homologação - logo sem fundo V0.7.5',author:'Tauron Glass'});
  ivory(pdf);
  await placeOfficialLogo(pdf,105,11,35,35);
  pdf.setFont('helvetica','italic');pdf.setFontSize(10);pdf.setTextColor(...C.gold);
