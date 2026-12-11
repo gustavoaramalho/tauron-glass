@@ -75,7 +75,7 @@ el('history-list').append(node('h3',m.fabricante+' '+m.modelo));if(!data?.length
 async function updateSession(){const {data,error:err}=await db.auth.getSession();if(err)error('login-error',err.message);const logged=!!data?.session;show('signin',!logged);show('workspace',logged);show('logout',logged);if(!logged){state.admin=false;return;}
 const {data:profile,error:pErr}=await db.from('meu_perfil_tauron_app').select('perfil,ativo').maybeSingle();state.admin=!pErr&&profile?.ativo===true&&profile?.perfil==='administrador';setActions();if(!pErr&&!profile)error('data-error','Conta autenticada, mas ainda não autorizada para acessar o catálogo.');await loadCatalog();section('home');}
 el('login-form').addEventListener('submit',async e=>{e.preventDefault();clear('login-error');el('login-submit').disabled=true;const {error:err}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('login-submit').disabled=false;el('password').value='';if(err){error('login-error','Falha no login: '+err.message);return;}await updateSession();});
-el('logout').addEventListener('click',async()=>{await db.auth.signOut();state.models=[];state.admin=false;await updateSession();});
+el('logout').addEventListener('click',async()=>{await db.auth.signOut();state.models=[];state.admin=false;certShareCache.files.clear();certShareCache.pending.clear();certState.selected=null;certState.result=null;await updateSession();});
 el('refresh').addEventListener('click',async()=>{if(await loadCatalog())section('catalog');});
 el('search').addEventListener('input',e=>{state.query=e.target.value;state.selected=null;render();});
 el('new-model').addEventListener('click',()=>openEditor());
