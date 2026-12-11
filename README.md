@@ -198,3 +198,19 @@ Conferência de arquivos do repositório: `index.html` e `tauron-v017.html` idê
 **Testes executados:** consulta com operador autenticado de homologação para 2026 retornou 12 meses; dezembro e ano acumulado: dois atendimentos, R$ 530,00 de faturamento, ticket R$ 265,00, um TG03 (50%) e um TG04 (50%). Ano 2027 sem registros retornou 12 meses com zero. Operador não autorizado foi bloqueado. O JavaScript do painel passou nos testes simulados de montagem dos 12 meses, linha anual, três indicadores, quatro barras, mudança do mês e ausência de custo. Todas as demais áreas do aplicativo permanecem inalteradas.
 
 **Publicação:** `index.html`, `tauron-v017.html`, `tauron-v018.html` e entrada de cache novo `tauron-v019.html` apontam para a mesma V0.7.19, usando `app.js?v=31` e `style.css?v=09`. A resposta HTTP do GitHub Pages não pôde ser verificada por este ambiente, então a interface no celular requer uma conferência de homologação.
+
+## V0.7.20 — Médias mensais no acumulado e gráficos de colunas
+
+**Escopo solicitado:** no acumulado do ano manter faturamento, ticket médio anual e quantidade de aparelhos; adicionar **faturamento médio mensal** e **ticket médio mensal**. Ambos calculados apenas sobre os meses do ano selecionado que possuem aplicações ativas registradas, excluindo meses vazios do denominador:
+
+- `faturamento_medio_mensal = soma(faturamento dos meses com serviços) / quantidade de meses com serviços`.
+- `ticket_medio_mensal = soma(ticket médio de cada mês com serviços) / quantidade de meses com serviços` — **média aritmética dos tickets mensais**, diferente do ticket médio anual ponderado por aplicação (`soma(faturamento anual)/total de aplicações anual`).
+- Sem registros no ano: médias e acumulados zerados.
+
+A visualização da tabela grande com os 12 meses foi removida. Entraram, nesta ordem, **gráfico de colunas de faturamento por mês (jan–dez)**, **gráfico de colunas de quantidade de aplicações por mês (jan–dez)** e, por último, o **gráfico de distribuição percentual por pacote já existente**, com visão anual e do mês selecionado. O usuário pode tocar em uma coluna para atualizar o mês e os indicadores de destaque. Para o celular, os gráficos usam rolagem horizontal e indicam o valor de cada coluna; meses sem serviços aparecem com valor zero.
+
+**Fonte de dados:** a mesma RPC somente leitura `public.painel_gerencial_tauron(p_ano)` da V0.7.19, sem alterações no banco ou nos acessos, mantendo filtro `ambiente='homologacao'`, `situacao='ATIVO'`, `execucao_confirmada=true` e agrupamento pela `data_aplicacao`. Nenhum custo, despesa, margem ou lucro entrou no painel.
+
+**Validação:** conferido que dezembro/2026 da base de homologação continua com 2 aplicações, R$ 530,00 de receita e R$ 265,00 de ticket, sendo o único mês com movimento. Teste independente de médias com dois meses fictícios (faturamentos R$ 200 e R$ 500, tickets R$ 100 e R$ 500) produziu faturamento médio mensal R$ 350 e ticket médio mensal R$ 300, enquanto o ticket anual ficou R$ 233,33. Também foram testados ano sem registros, 12 barras em cada gráfico, clique nas colunas e comportamento das barras de zero.
+
+**Publicação:** `index.html`, `tauron-v017.html`, `tauron-v018.html`, `tauron-v019.html` e a entrada independente `tauron-v020.html` sincronizados na versão `V0.7.20`, usando `app.js?v=32` e `style.css?v=10`. A conferência final na interface do celular permanece para homologação. Não houve DML ou modificação de dados reais de atendimento.
