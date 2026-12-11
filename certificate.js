@@ -31,14 +31,57 @@ function bullets(pdf,lines,x,y,w,sz=8.3){
  for(const l of lines){y=paragraph(pdf,'- '+l,x,y,w,sz,3.8)+1.2;}
  return y;
 }
-function placeOfficialLogo(pdf,centerX,topY,maxWidth,maxHeight){
- const image=pdf.getImageProperties(certificateLogo);
+// O JPEG oficial tem um retangulo preto externo ao escudo. Transformamos
+// somente esse fundo externo em transparencia, sem alterar o preto interno.
+// A silhueta e calculada linha a linha pelas bordas visiveis douradas/prateadas.
+let logoSemFundoPromise;
+function logoSemFundo(){
+ if(!logoSemFundoPromise){
+  logoSemFundoPromise=new Promise((resolve,reject)=>{
+   const img=new Image();
+   img.onload=()=>{
+    try{
+     const canvas=document.createElement('canvas');
+     canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+     const ctx=canvas.getContext('2d',{willReadFrequently:true});
+     if(!ctx)throw Error('Canvas indisponivel');
+     ctx.drawImage(img,0,0);
+     const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
+     const pixels=frame.data,w=canvas.width,h=canvas.height;
+     for(let y=0;y<h;y++){
+      let minX=w,maxX=-1;
+      for(let x=0;x<w;x++){
+       const k=(y*w+x)*4;
+       // O fundo externo e preto. Bordas douradas e texto prata
+       // apresentam luminosidade acima do limiar.
+       if(Math.max(pixels[k],pixels[k+1],pixels[k+2])>105){
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+       }
+      }
+      for(let x=0;x<w;x++){
+       const k=(y*w+x)*4;
+       if(maxX<minX||x<minX||x>maxX)pixels[k+3]=0;
+      }
+     }
+     ctx.putImageData(frame,0,0);
+     resolve(canvas.toDataURL('image/png'));
+    }catch(e){reject(e);}
+   };
+   img.onerror=()=>reject(Error('Nao foi possivel carregar o logotipo Tauron Glass'));
+   img.src=certificateLogo;
+  });
+ }
+ return logoSemFundoPromise;
+}
+async function placeOfficialLogo(pdf,centerX,topY,maxWidth,maxHeight){
+ const png=await logoSemFundo();
+ const image=pdf.getImageProperties(png);
  const scale=Math.min(maxWidth/image.width,maxHeight/image.height);
  const width=image.width*scale,height=image.height*scale;
- pdf.addImage(certificateLogo,'JPEG',centerX-width/2,topY,width,height);
+ pdf.addImage(png,'PNG',centerX-width/2,topY,width,height);
 }
 export function certificateFilename(row){return 'Tauron_Glass_'+ptext(row?.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'_HOMOLOGACAO.pdf';}
-export function certificatePdf(row){
+export async function certificatePdf(row){
  const ctor=window.jspdf?.jsPDF;
  if(!ctor)throw Error('Biblioteca PDF indisponível. Verifique conexão à internet e recarregue o aplicativo.');
  if(!row?.numero||!row?.dados_emissao||row.situacao!=='ATIVO')throw Error('Certificado inexistente ou atendimento cancelado.');
@@ -46,7 +89,7 @@ export function certificatePdf(row){
  const pdf=new ctor({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:'Tauron Glass - '+row.numero,subject:'Certificado ilustrativo de homologação',author:'Tauron Glass'});
  ivory(pdf);
- placeOfficialLogo(pdf,105,11,35,35);
+ await placeOfficialLogo(pdf,105,11,35,35);
  pdf.setFont('helvetica','italic');pdf.setFontSize(10);pdf.setTextColor(...C.gold);
  pdf.text('Uma força da natureza.',105,54,{align:'center'});
  pdf.setTextColor(...C.ink);pdf.setFont('helvetica','bold');pdf.setFontSize(17);
@@ -82,7 +125,7 @@ export function certificatePdf(row){
  watermark(pdf);footer(pdf,1);
 
  pdf.addPage();ivory(pdf);
- placeOfficialLogo(pdf,105,7,20,20);
+ await placeOfficialLogo(pdf,105,7,20,20);
  pdf.setFont('helvetica','normal');pdf.setFontSize(8.3);pdf.setTextColor(...C.gray);pdf.text('Nº '+row.numero,192,15,{align:'right'});
  pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.setTextColor(...C.ink);pdf.text('TERMO DE GARANTIA',105,36,{align:'center'});
  pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(...C.gold);pdf.text('Proteção invisível | Garantia de 6 meses',105,43,{align:'center'});
