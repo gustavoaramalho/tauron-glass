@@ -118,3 +118,13 @@ O usuário identificou pixelização do logotipo no PDF de homologação. A corr
 **Migração dos dois certificados históricos:** `TG-2026-0001` e `TG-2026-0002` já possuem o registro, mas não arquivo; a primeira solicitação de download gera e arquiva o PDF oficial uma única vez, e as seguintes servem a mesma versão. Nunca cria novo atendimento ou certificado nessa migração. A falta temporária de modelo ou falha de upload não apaga número nem atendimento.
 
 **Segurança:** buckets privados; acesso apenas a administradores com sessão autenticada e RLS no `storage.objects`. Não há service-role no navegador. Uso em homologação exclusivamente. Requer teste final no navegador após o cadastro do modelo, e auditoria de permissões antes da produção.
+
+## V0.7.7 — Modelo aprovado incorporado e arquivamento automático
+
+**Correção após erro `Falha ao consultar arquivo armazenado: {}`:** não fazer `download()` antes de verificar se o objeto existe. A aplicação usa `storage.list('homologacao', {search: '<cert-id>.pdf'})`, distingue ausência de arquivo de erro de permissão e só então decide entre gerar/arquivar ou recuperar. `download()` passa a ser chamado apenas em objetos existentes.
+
+**Nenhum upload manual do modelo:** `approved-master.js` contém o PDF oficial previamente aprovado, com duas páginas e logotipo transparente, extraído da versão aprovada e otimizado sem recriar elementos. O hash SHA-256 de `tauron_master_tiny_350.pdf`, usado como base, é `761b4a257de5719e74ce8a4dc8260046b1662ce9ec28714b84966586221ab29f`, verificado antes da personalização. A seção "Registrar modelo PDF oficial" foi retirada da interface.
+
+**Atendimento completo:** após gravar o atendimento e emitir o número no Supabase, `fetchResultCertificate` chama `archiveCertificateOnce`: se não existir o PDF do `certificado.id`, personaliza uma cópia do PDF aprovado, faz `upload(upsert:false)` ao bucket privado `tauron-certificados/homologacao/<certificado.id>.pdf`, reconfirma e recupera a versão arquivada. `download`, `compartilhar` e `segunda via` usam a mesma chave e os mesmos bytes, sem incrementar o sequencial.
+
+**Homologação pendente no navegador:** efetuar um novo atendimento fictício até sua conclusão e confirmar a criação do arquivo no Storage; baixar, voltar ao Menu principal → Certificados e baixar segunda via, comparando o tamanho e hash dos PDFs. Os atendimentos antigos podem ser arquivados na primeira solicitação de download.
