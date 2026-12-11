@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.14</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.15</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div class="statline"><div><strong id="count">—</strong><span>aparelhos encontrados</span></div><span id="connection" class="status">Aguardando consulta</span></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
@@ -75,7 +75,8 @@
 <div id="service-history-list" class="history-services"></div>
 <div id="cancel-box" class="details hidden">
 <h3>Cancelar atendimento</h3><p id="cancel-target"></p>
-<label>Motivo obrigatório (mínimo de 10 caracteres)<textarea id="cancel-reason" rows="3" maxlength="500" placeholder="Ex.: Registro fictício de demonstração"></textarea></label>
+<label>Motivo do cancelamento (mínimo de 5 caracteres em homologação)<textarea id="cancel-reason" rows="3" minlength="5" maxlength="500" required placeholder="Ex.: teste ou registro fictício" aria-describedby="cancel-inline-error"></textarea></label>
+<div id="cancel-inline-error" class="message error hidden" role="alert" aria-live="assertive"></div>
 <p class="muted">O certificado fictício será excluído do banco. O atendimento continuará marcado como cancelado, e o número usado não será reutilizado.</p>
 <label class="confirm"><input id="cancel-confirm" type="checkbox"> Confirmo que este atendimento deve ser cancelado e retirado dos indicadores.</label>
 <div class="admin-actions"><button id="cancel-abort" class="outline" type="button">Voltar</button><button id="cancel-submit" class="danger-btn" type="button">Confirmar cancelamento</button></div>
@@ -138,6 +139,6 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 <div class="next"><strong>Módulos em implantação</strong><p>Aparelhos: consulta, cadastro, edição e histórico. Atendimentos, certificados, indicadores e pós-venda permanecem protegidos e serão integrados em etapas próprias.</p></div>
 </section></main>
-<footer>TAURON GLASS · V0.7.14 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=26"></script>
+<footer>TAURON GLASS · V0.7.15 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>\n<script type="module" src="./app.js?v=27"></script>
 </body></html>
