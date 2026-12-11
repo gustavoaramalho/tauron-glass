@@ -141,3 +141,31 @@
  .dashboard-column-chart{min-width:690px}
  .dashboard-averages .dashboard-kpi strong{font-size:1.13rem}
 }
+
+
+/* V0.7.21 — módulo Clientes */
+#clients-panel>label{margin-top:18px}
+#clients-panel .admin-actions{margin:12px 0}
+#clients-list{max-height:450px;overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+.client-row{display:flex;align-items:center;justify-content:space-between;gap:15px;width:100%;padding:14px 15px;background:#242424;color:#fff;border:1px solid #4c453a;border-radius:10px;text-align:left}
+.client-row:hover,.client-row:focus-visible,.client-row-active{border-color:#d6b46c;background:#302b22}
+.client-row-text{min-width:0;display:flex;flex-direction:column;gap:6px}
+.client-row-text strong{font-size:1rem;overflow-wrap:anywhere}
+.client-row-text small{color:#c6bfb1;overflow-wrap:anywhere}
+.client-row-count{font-size:.76rem;color:#e0c18a;text-align:right;white-space:nowrap}
+.client-summary{border:1px solid #4b4335;border-radius:9px;padding:12px;background:#222;margin:14px 0}
+.client-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.client-actions button{min-height:48px;padding:11px}
+#clients-selected h3{color:#e1c78e}
+#clients-history{border-top:1px solid #4c4130;margin-top:20px;padding-top:8px}
+#clients-edit-box{border-top:1px solid #4c4130;margin-top:20px;padding-top:9px}
+#clients-edit-form{gap:14px}
+#clients-edit-review{padding:12px;border:1px solid #72603d;background:#211e1a;border-radius:10px}
+#clients-edit-review .confirm{margin-top:15px}
+#clients-selected .history-service-card{padding:13px}
+#clients-success{margin-top:16px}
+@media(max-width:600px){
+ .client-actions{grid-template-columns:1fr}
+ .client-row{flex-direction:column;align-items:stretch;gap:8px}
+ .client-row-count{text-align:left}
+}
