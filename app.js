@@ -12,14 +12,14 @@ const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
 function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
-function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel','management-dashboard'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
+function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel','management-dashboard','clients-panel'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
 const val=m.precos?.[p[0]];
 const price=val==null?'—':money(val);
 if(st.startsWith('Bloqueado'))row.append(node('span',val==null?'—':price+' (teórico)','muted'));else row.append(node('strong',price,'gold'));return row;}
-function setActions(){show('admin-actions',state.admin);show('home-dashboard',state.admin);}
+function setActions(){show('admin-actions',state.admin);show('home-dashboard',state.admin);show('home-clients',state.admin);}
 function renderFilters(){const parent=el('filters');parent.replaceChildren();for(const brand of ['Todas',...new Set(state.models.map(m=>m.fabricante).sort((a,b)=>a.localeCompare(b,'pt-BR')))]){const btn=node('button',brand);btn.type='button';btn.dataset.brand=brand;btn.classList.toggle('active',brand===state.brand);btn.addEventListener('click',()=>{state.brand=brand;state.selected=null;render();});parent.append(btn);}}
 function details(){const box=el('details');box.replaceChildren();const m=state.selected;if(!m){show('details',false);return;}show('details',true);box.append(node('h2',m.fabricante+' '+m.modelo));box.append(node('p',m.categoria+' · '+m.status,'muted'));box.append(node('h3','Pacotes e preços'));for(const p of packages)box.append(packageLine(m,p));
 if(state.admin){const actions=node('div','','admin-actions');const edit=node('button','Editar aparelho','gold-button');edit.type='button';edit.addEventListener('click',()=>editModel(m));const imp=node('button','Atualizar por importação','outline');imp.type='button';imp.addEventListener('click',()=>openImport(m));const hist=node('button','Histórico','outline');hist.type='button';hist.addEventListener('click',()=>openHistory(m));actions.append(edit,imp,hist);box.append(actions);}
@@ -75,7 +75,7 @@ el('history-list').append(node('h3',m.fabricante+' '+m.modelo));if(!data?.length
 async function updateSession(){const {data,error:err}=await db.auth.getSession();if(err)error('login-error',err.message);const logged=!!data?.session;show('signin',!logged);show('workspace',logged);show('logout',logged);if(!logged){state.admin=false;return;}
 const {data:profile,error:pErr}=await db.from('meu_perfil_tauron_app').select('perfil,ativo').maybeSingle();state.admin=!pErr&&profile?.ativo===true&&profile?.perfil==='administrador';setActions();if(!pErr&&!profile)error('data-error','Conta autenticada, mas ainda não autorizada para acessar o catálogo.');await loadCatalog();section('home');}
 el('login-form').addEventListener('submit',async e=>{e.preventDefault();clear('login-error');el('login-submit').disabled=true;const {error:err}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('login-submit').disabled=false;el('password').value='';if(err){error('login-error','Falha no login: '+err.message);return;}await updateSession();});
-el('logout').addEventListener('click',async()=>{await db.auth.signOut();state.models=[];state.admin=false;certShareCache.files.clear();certShareCache.pending.clear();certState.selected=null;certState.result=null;await updateSession();});
+el('logout').addEventListener('click',async()=>{await db.auth.signOut();state.models=[];state.admin=false;certShareCache.files.clear();certShareCache.pending.clear();certState.selected=null;certState.result=null;clientState.request++;clientState.selected=null;clientState.detail=null;clientState.pending=null;el('clients-list').replaceChildren();el('clients-search').value='';await updateSession();});
 el('refresh').addEventListener('click',async()=>{if(await loadCatalog())section('catalog');});
 el('search').addEventListener('input',e=>{state.query=e.target.value;state.selected=null;render();});
 el('new-model').addEventListener('click',()=>openEditor());
@@ -774,3 +774,219 @@ el('dashboard-month').addEventListener('change',()=>{
  renderManagementDashboard();
 });
 setupDashboardFilters();
+
+
+/* V0.7.21 — Clientes: consulta e edição restritas ao administrador da homologação. */
+const clientState={rows:[],selected:null,detail:null,request:0,detailRequest:0,pending:null,saving:false,searchTimer:null};
+const clientDate=iso=>{
+ if(!iso)return 'Não informada';
+ const text=String(iso).slice(0,10).split('-');
+ return text.length===3?text.reverse().join('/'):String(iso);
+};
+function clientStatus(isActive){return isActive?'Autorizado':'Não autorizado';}
+function clientResetPanels(){
+ show('clients-selected',false);
+ show('clients-history',false);
+ show('clients-edit-box',false);
+ show('clients-edit-review',false);
+ clear('clients-edit-error');clear('clients-detail-error');clear('clients-success');
+}
+function clientRenderList(total){
+ const box=el('clients-list');box.replaceChildren();
+ const rows=clientState.rows;
+ el('clients-count').textContent=total===0?'Nenhum cliente encontrado.':
+  total===1?'1 cliente encontrado.':
+  (total>rows.length?rows.length+' de '+total+' clientes exibidos — refine a pesquisa.':total+' clientes encontrados.');
+ if(!rows.length){box.append(node('p','Nenhum cadastro corresponde à pesquisa.','muted'));return;}
+ for(const row of rows){
+  const btn=node('button','','client-row');
+  btn.type='button';btn.setAttribute('aria-label','Abrir cliente '+row.nome);
+  const left=node('span','','client-row-text');
+  left.append(node('strong',row.nome));
+  left.append(node('small',row.telefone+(row.email?' · '+row.email:'')));
+  const right=node('span',String(row.quantidade_atendimentos||0)+' atendimento(s) ›','client-row-count');
+  btn.append(left,right);
+  if(clientState.selected===row.id)btn.classList.add('client-row-active');
+  btn.addEventListener('click',()=>clientOpen(row.id));
+  box.append(btn);
+ }
+}
+async function clientSearch(keepSelection=false){
+ if(!state.admin)return;
+ const request=++clientState.request;
+ if(!keepSelection){clientState.selected=null;clientState.detail=null;clientState.pending=null;clientResetPanels();}
+ clear('clients-error');
+ const box=el('clients-list');
+ if(!keepSelection)box.replaceChildren(node('p','Consultando cadastros no Supabase…','muted'));
+ el('clients-refresh').disabled=true;
+ try{
+  const {data,error:err}=await db.rpc('listar_clientes_tauron',{p_busca:el('clients-search').value.trim()});
+  if(request!==clientState.request)return;
+  if(err)throw Error(err.message||'Falha na consulta.');
+  clientState.rows=Array.isArray(data?.clientes)?data.clientes:[];
+  clientRenderList(Number(data?.total)||0);
+ }catch(e){
+  if(request!==clientState.request)return;
+  clientState.rows=[];box.replaceChildren();
+  error('clients-error','Não foi possível consultar clientes: '+e.message);
+ }finally{if(request===clientState.request)el('clients-refresh').disabled=false;}
+}
+function clientOpenModule(){
+ if(!state.admin){error('data-error','Consulta de clientes permitida somente para administradores.');return;}
+ section('clients-panel');
+ clear('clients-error');clientState.selected=null;clientState.detail=null;clientState.pending=null;
+ el('clients-search').value='';
+ clientResetPanels();
+ clientSearch();
+}
+function clientRenderSelected(){
+ const c=clientState.detail?.cliente;
+ if(!c)return;
+ el('clients-selected-name').textContent=c.nome;
+ const box=el('clients-selected-data');box.replaceChildren();
+ const add=(title,value)=>{
+  const line=node('div','','review-row');
+  line.append(node('span',title,'muted'),node('strong',String(value)));
+  box.append(line);
+ };
+ add('Telefone',c.telefone||'Não informado');
+ add('E-mail',c.email||'Não informado');
+ add('Pós-venda',clientStatus(c.autoriza_pos_venda));
+ add('Cadastro',clientDate(c.criado_em));
+ add('Atendimentos',clientState.detail.historico?.length||0);
+ show('clients-selected',true);show('clients-history',false);show('clients-edit-box',false);
+ clientRenderList(Number(el('clients-count').textContent.split(' ')[0])||clientState.rows.length);
+}
+async function clientOpen(id){
+ if(!state.admin)return;
+ const request=++clientState.detailRequest;
+ clientState.selected=id;clientState.detail=null;clientState.pending=null;
+ clientResetPanels();clear('clients-error');
+ try{
+  const {data,error:err}=await db.rpc('detalhar_cliente_tauron',{p_cliente_id:id});
+  if(request!==clientState.detailRequest)return;
+  if(err)throw Error(err.message||'Não foi possível abrir o cliente.');
+  if(!data?.cliente||!Array.isArray(data.historico))throw Error('Cadastro incompleto no Supabase.');
+  clientState.detail=data;
+  clientRenderSelected();
+  el('clients-selected').scrollIntoView({block:'nearest',behavior:'smooth'});
+ }catch(e){if(request===clientState.detailRequest)error('clients-error','Não foi possível carregar o cadastro: '+e.message);}
+}
+function clientShowHistory(){
+ const hist=clientState.detail?.historico||[];
+ show('clients-history',true);show('clients-edit-box',false);
+ const box=el('clients-history-list');box.replaceChildren();
+ if(!hist.length){box.append(node('p','Este cliente não possui atendimentos registrados.','muted'));return;}
+ for(const s of hist){
+  const item=node('div','','history-service-card');
+  const top=node('div','','history-line');
+  top.append(node('strong',s.numero_certificado||'Atendimento sem certificado'));
+  top.append(node('span',s.situacao==='ATIVO'?'Ativo':'Cancelado',s.situacao==='ATIVO'?'active-label':'cancelled-label'));
+  item.append(top);
+  item.append(node('p',(s.fabricante||'')+' '+(s.modelo||'')+' · '+s.pacote,'gold'));
+  item.append(node('p','Aplicação: '+clientDate(s.data_aplicacao)+' · Valor: '+money(s.valor_cobrado),'muted'));
+  item.append(node('p','Garantia até: '+clientDate(s.garantia_ate),'muted'));
+  if(s.situacao!=='ATIVO')item.append(node('p','Atendimento cancelado — certificado original indisponível.','muted'));
+  box.append(item);
+ }
+ el('clients-history').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function clientEditStart(){
+ const c=clientState.detail?.cliente;
+ if(!c)return;
+ clientState.pending=null;
+ el('clients-name').value=c.nome||'';
+ el('clients-phone').value=c.telefone||'';
+ el('clients-email').value=c.email||'';
+ el('clients-edit-confirm').checked=false;el('clients-save').disabled=true;
+ clear('clients-edit-error');clear('clients-success');
+ show('clients-history',false);show('clients-edit-box',true);show('clients-edit-review',false);
+ el('clients-edit-box').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function clientEditDiff(c,next){
+ const result=[];
+ for(const [field,name] of [['nome','Nome completo'],['telefone','Telefone'],['email','E-mail']]){
+  if((c[field]||'')!==(next[field]||'')){
+   result.push({field,name,before:c[field]||'Não informado',after:next[field]||'Não informado'});
+  }
+ }
+ return result;
+}
+function clientEditReview(){
+ const c=clientState.detail?.cliente;if(!c)return;
+ clear('clients-edit-error');
+ const name=el('clients-name').value.trim();
+ const phone=el('clients-phone').value.trim();
+ const email=el('clients-email').value.trim().toLowerCase();
+ if(name.length<3||name.length>180){error('clients-edit-error','O nome deve ter entre 3 e 180 caracteres.');return;}
+ const phoneDigits=phone.replace(/\D/g,'');
+ if(!/^[0-9()+ -]{10,24}$/.test(phone)||phoneDigits.length<10||phoneDigits.length>13){
+  error('clients-edit-error','Informe telefone válido, com 10 a 13 dígitos.');return;
+ }
+ if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email))){
+  error('clients-edit-error','Informe um e-mail válido ou deixe esse campo vazio.');return;
+ }
+ const next={nome:name,telefone:phone,email:email||null};
+ const diff=clientEditDiff(c,next);
+ if(!diff.length){error('clients-edit-error','Nenhuma alteração foi identificada.');return;}
+ clientState.pending=next;
+ const box=el('clients-edit-diff');box.replaceChildren();
+ for(const d of diff){
+  const line=node('div','','review-row');
+  line.append(node('span',d.name,'muted'));
+  const values=node('strong',d.before+' → '+d.after);
+  line.append(values);box.append(line);
+ }
+ el('clients-edit-confirm').checked=false;el('clients-save').disabled=true;
+ show('clients-edit-review',true);
+ el('clients-edit-review').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+async function clientEditSave(){
+ if(clientState.saving||!clientState.pending||!clientState.detail)return;
+ if(!el('clients-edit-confirm').checked){error('clients-edit-error','Marque a confirmação para salvar.');return;}
+ const c=clientState.detail.cliente,update=clientState.pending;
+ clientState.saving=true;el('clients-save').disabled=true;
+ clear('clients-edit-error');clear('clients-detail-error');
+ try{
+  const {data,error:err}=await db.rpc('atualizar_cliente_tauron',{
+   p_cliente_id:c.id,p_nome:update.nome,p_telefone:update.telefone,p_email:update.email,p_versao:c.versao_cadastro
+  });
+  if(err)throw Error(err.message||'Alteração recusada pelo Supabase.');
+  const changed=!!data?.alterado;
+  await clientOpen(c.id);
+  await clientSearch(true);
+  clientState.pending=null;
+  show('clients-edit-box',false);
+  el('clients-success').textContent=changed
+    ?'Dados cadastrais atualizados. O histórico de atendimentos e os certificados foram preservados.'
+    :'Nenhuma alteração foi necessária.';
+  show('clients-success',true);
+  el('clients-success').scrollIntoView({block:'nearest',behavior:'smooth'});
+ }catch(e){error('clients-edit-error','Não foi possível atualizar o cadastro: '+e.message);el('clients-edit-error').scrollIntoView({block:'nearest'});}
+ finally{clientState.saving=false;el('clients-save').disabled=!el('clients-edit-confirm').checked;}
+}
+el('home-clients').addEventListener('click',clientOpenModule);
+el('clients-home').addEventListener('click',()=>{
+ if(clientState.saving){error('clients-detail-error','Aguarde o retorno da gravação antes de sair.');return;}
+ clientState.request++;clientState.detailRequest++;
+ clientState.selected=null;clientState.detail=null;clientState.pending=null;
+ section('home');
+});
+el('clients-search').addEventListener('input',()=>{
+ if(clientState.searchTimer)clearTimeout(clientState.searchTimer);
+ clientState.searchTimer=setTimeout(()=>clientSearch(),250);
+});
+el('clients-refresh').addEventListener('click',()=>clientSearch());
+el('clients-show-history').addEventListener('click',clientShowHistory);
+el('clients-history-back').addEventListener('click',()=>show('clients-history',false));
+el('clients-edit').addEventListener('click',clientEditStart);
+el('clients-edit-form').addEventListener('submit',event=>{event.preventDefault();clientEditReview();});
+el('clients-edit-cancel').addEventListener('click',()=>{
+ clientState.pending=null;
+ show('clients-edit-box',false);clear('clients-edit-error');
+});
+el('clients-back-edit').addEventListener('click',()=>{
+ clientState.pending=null;show('clients-edit-review',false);clear('clients-edit-error');
+});
+el('clients-edit-confirm').addEventListener('change',()=>{el('clients-save').disabled=!el('clients-edit-confirm').checked||clientState.saving;});
+el('clients-save').addEventListener('click',clientEditSave);
