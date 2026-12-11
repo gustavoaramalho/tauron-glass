@@ -1,6 +1,6 @@
 // O PDF oficial de duas páginas é preservado na íntegra.
 // Uma única personalização produz o arquivo final; as segundas vias usam o PDF arquivado.
-const IVORY={r:250/255,g:247/255,b:239/255};
+const IVORY={r:251/255,g:247/255,b:238/255};
 const DARK={r:37/255,g:34/255,b:28/255};
 const GOLD={r:123/255,g:82/255,b:23/255};
 const surfaceNames={
