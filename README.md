@@ -128,3 +128,13 @@ O usuário identificou pixelização do logotipo no PDF de homologação. A corr
 **Atendimento completo:** após gravar o atendimento e emitir o número no Supabase, `fetchResultCertificate` chama `archiveCertificateOnce`: se não existir o PDF do `certificado.id`, personaliza uma cópia do PDF aprovado, faz `upload(upsert:false)` ao bucket privado `tauron-certificados/homologacao/<certificado.id>.pdf`, reconfirma e recupera a versão arquivada. `download`, `compartilhar` e `segunda via` usam a mesma chave e os mesmos bytes, sem incrementar o sequencial.
 
 **Homologação pendente no navegador:** efetuar um novo atendimento fictício até sua conclusão e confirmar a criação do arquivo no Storage; baixar, voltar ao Menu principal → Certificados e baixar segunda via, comparando o tamanho e hash dos PDFs. Os atendimentos antigos podem ser arquivados na primeira solicitação de download.
+
+## V0.7.10 — Limpeza de PDFs órfãos após exclusão de atendimento
+
+Foi diagnosticado que o atendimento fictício TG-2026-0004 teve registros do serviço, cliente, aparelho, pós-venda e certificado excluídos, mas o arquivo `homologacao/5b6acf58-d6b4-4979-a424-e4c0579aba90.pdf` ficou no bucket `tauron-certificados` (1.573.376 bytes). O motivo foi a política SELECT de Storage, que dependia de um registro de certificado já excluído; a chamada de remoção pós-cancelamento deixou de conseguir acessar o PDF.
+
+A política SELECT foi corrigida para permitir ao administrador autenticado consultar também os PDFs órfãos do diretório privado `homologacao/`, sem abrir acesso público; a política DELETE continua restrita ao administrador. **Nunca utilizar SQL DELETE em `storage.objects` para remover arquivos**, pois não remove o conteúdo físico: a exclusão deve ser feita pela API `storage.remove()`.
+
+Foi adicionado um painel em Histórico de atendimentos que procura PDFs `homologacao/<uuid>.pdf` sem certificado ativo, valida a lista antes da exclusão e requer um checkbox. Não inclui `homologacao/modelo-oficial.pdf` e preserva PDFs associados aos certificados ativos. Após excluir via Storage API, verifica novamente a listagem e informa o resultado. Isso funciona mesmo quando o atendimento já foi apagado do histórico.
+
+**Limitação operacional desta correção:** a publicação da ferramenta e a consulta RLS foram testadas, mas o PDF órfão de TG-2026-0004 permanece até o administrador executar a exclusão no próprio app. A operação não é executada por SQL nem por uma ferramenta sem API Storage.
