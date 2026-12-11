@@ -11,12 +11,12 @@ const surfaceNames={
 };
 const clean=s=>String(s??'').trim();
 const formattedDate=raw=>{const s=clean(raw).slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+'/'+s.slice(5,7)+'/'+s.slice(0,4):s||'Não informada';};
-export const officialTemplateHash='8e155ff8763feed149f9e7ba4fc61f9459ca678625516283c13b40039ce7ca97';
+export const officialTemplateHash='761b4a257de5719e74ce8a4dc8260046b1662ce9ec28714b84966586221ab29f';
 export const certificateFilename=row=>'Tauron_Glass_'+clean(row.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'_HOMOLOGACAO.pdf';
 export async function verifyOfficialTemplate(bytes){
  const PDF=window.PDFLib;if(!PDF)throw Error('Biblioteca do modelo PDF não carregou. Atualize a página.');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
- if(hash!==officialTemplateHash)throw Error('O arquivo não corresponde ao certificado oficial aprovado. Selecione Tauron_Glass_Certificado_e_Garantia - Aprovado.pdf.');
+ if(hash!==officialTemplateHash)throw Error('Falha na integridade do modelo oficial embutido no aplicativo.');
  const doc=await PDF.PDFDocument.load(bytes);
  if(doc.getPageCount()!==2)throw Error('O modelo oficial precisa ter duas páginas.');
  return true;
