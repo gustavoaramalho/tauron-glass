@@ -691,47 +691,54 @@ function dashboardDistribution(target,pacotes,total){
  }
  if(!Number(total))box.append(node('p','Sem serviços registrados neste período.','muted'));
 }
-function dashboardPercentFor(row,pkg){
- const list=Array.isArray(row?.pacotes)?row.pacotes:[];
- const found=list.find(p=>p.codigo===pkg);
- return ((Number(found?.percentual)||0).toLocaleString('pt-BR',{maximumFractionDigits:1}))+'%';
+
+function dashboardMonthlyAverages(months){
+ const practiced=months.filter(m=>Number(m.aplicacoes)>0);
+ if(!practiced.length)return {revenue:0,ticket:0,months:0};
+ return {
+  revenue:practiced.reduce((sum,m)=>sum+Number(m.faturamento||0),0)/practiced.length,
+  ticket:practiced.reduce((sum,m)=>sum+Number(m.ticket_medio||0),0)/practiced.length,
+  months:practiced.length
+ };
 }
-function dashboardCell(tag,value,cls){
- const td=node(tag,value,cls||'');
- return td;
+function dashboardColumnValue(value,type){
+ const number=Math.max(0,Number(value)||0);
+ if(type==='count')return String(number);
+ if(number>=1000000)return (number/1000000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';
+ if(number>=10000)return (number/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil';
+ if(number>=1000)return (number/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil';
+ return number.toLocaleString('pt-BR',{maximumFractionDigits:0});
 }
-function dashboardRenderTable(){
- const body=el('dashboard-month-rows');body.replaceChildren();
- const totals=el('dashboard-year-row');totals.replaceChildren();
- const model=dashboardState.data;
- for(const month of model.meses){
-  const row=node('tr','','');
-  if(month.mes===dashboardState.month)row.classList.add('dashboard-row-selected');
-  const nameCell=node('td','','');
-  const button=node('button',dashboardMonths[month.mes-1],'dashboard-month-link');
-  button.type='button';
-  if(month.mes===dashboardState.month)button.setAttribute('aria-current','true');
-  button.addEventListener('click',()=>{
-   dashboardState.month=month.mes;
-   el('dashboard-month').value=String(month.mes);
+function dashboardRenderColumns(target,key,type){
+ const box=el(target);box.replaceChildren();
+ const months=dashboardState.data?.meses||[];
+ const max=Math.max(1,...months.map(m=>Math.max(0,Number(m[key])||0)));
+ const shortMonths=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+ for(const m of months){
+  const value=Math.max(0,Number(m[key])||0);
+  const selected=m.mes===dashboardState.month;
+  const column=node('button','','dashboard-column');
+  column.type='button';
+  column.classList.toggle('dashboard-column-selected',selected);
+  column.setAttribute('aria-pressed',String(selected));
+  const readable=type==='revenue'?money(value):String(value)+' aplicações';
+  column.setAttribute('aria-label',dashboardMonths[m.mes-1]+': '+readable+'. Selecionar mês.');
+  column.title=dashboardMonths[m.mes-1]+': '+readable;
+  const valueLabel=node('span',dashboardColumnValue(value,type),'dashboard-column-value');
+  const track=node('span','','dashboard-column-track');
+  const bar=node('span','','dashboard-column-bar '+(type==='revenue'?'dashboard-column-revenue':'dashboard-column-applications'));
+  bar.style.height=(value>0?(value/max*100):0)+'%';
+  track.append(bar);
+  const monthLabel=node('span',shortMonths[m.mes-1],'dashboard-column-month');
+  column.append(valueLabel,track,monthLabel);
+  column.addEventListener('click',()=>{
+   dashboardState.month=m.mes;
+   el('dashboard-month').value=String(m.mes);
    renderManagementDashboard();
    el('dashboard-month-title').scrollIntoView({behavior:'smooth',block:'start'});
   });
-  nameCell.append(button);row.append(nameCell);
-  row.append(dashboardCell('td',String(month.aplicacoes||0)));
-  row.append(dashboardCell('td',money(month.faturamento||0)));
-  row.append(dashboardCell('td',money(month.ticket_medio||0)));
-  for(const p of ['TG01','TG02','TG03','TG04'])row.append(dashboardCell('td',dashboardPercentFor(month,p)));
-  body.append(row);
+  box.append(column);
  }
- const totalRow=node('tr','','');
- totalRow.append(dashboardCell('th','Acumulado de '+model.ano));
- const y=model.acumulado_ano;
- totalRow.append(dashboardCell('td',String(y.aplicacoes||0)));
- totalRow.append(dashboardCell('td',money(y.faturamento||0)));
- totalRow.append(dashboardCell('td',money(y.ticket_medio||0)));
- for(const p of ['TG01','TG02','TG03','TG04'])totalRow.append(dashboardCell('td',dashboardPercentFor(y,p)));
- totals.append(totalRow);
 }
 function renderManagementDashboard(){
  const d=dashboardState.data;
@@ -742,9 +749,18 @@ function renderManagementDashboard(){
  el('dashboard-year-title').textContent='Acumulado de '+d.ano;
  dashboardSummary('dashboard-month',selected);
  dashboardSummary('dashboard-year',d.acumulado_ano);
- dashboardDistribution('dashboard-month-packages',selected.pacotes,selected.aplicacoes);
+ const averages=dashboardMonthlyAverages(d.meses);
+ el('dashboard-year-average-revenue').textContent=money(averages.revenue);
+ el('dashboard-year-average-ticket').textContent=money(averages.ticket);
+ el('dashboard-average-note').textContent=averages.months
+   ?'Médias de '+averages.months+' '+(averages.months===1?'mês com aplicações':'meses com aplicações')+' em '+d.ano+'. Meses sem atendimento não entram nas médias.'
+   :'Nenhum mês com aplicações em '+d.ano+'. As médias mensais são zero.';
+ dashboardRenderColumns('dashboard-revenue-columns','faturamento','revenue');
+ dashboardRenderColumns('dashboard-count-columns','aplicacoes','count');
+ el('dashboard-distribution-year-title').textContent='Acumulado de '+d.ano;
+ el('dashboard-distribution-month-title').textContent=dashboardMonths[dashboardState.month-1]+' de '+d.ano;
  dashboardDistribution('dashboard-year-packages',d.acumulado_ano.pacotes,d.acumulado_ano.aplicacoes);
- dashboardRenderTable();
+ dashboardDistribution('dashboard-month-packages',selected.pacotes,selected.aplicacoes);
 }
 el('home-dashboard').addEventListener('click',loadManagementDashboard);
 el('dashboard-home').addEventListener('click',()=>{dashboardState.request++;section('home');});
