@@ -992,3 +992,168 @@ el('clients-back-edit').addEventListener('click',()=>{
 });
 el('clients-edit-confirm').addEventListener('change',()=>{el('clients-save').disabled=!el('clients-edit-confirm').checked||clientState.saving;});
 el('clients-save').addEventListener('click',clientEditSave);
+
+
+/* V0.7.23 — Pós-venda: visualização autorizada e registro MANUAL, nunca envio automático. */
+const postSaleState={data:null,tab:'eligible',selected:null,busy:false,saving:false,request:0};
+const postSaleResultLabels={
+ mensagem_enviada:'Mensagem enviada',cliente_respondeu:'Cliente respondeu',
+ sem_resposta:'Sem resposta',interessado:'Cliente interessado',nao_interessado:'Cliente não interessado'
+};
+const postSaleChannelLabels={whatsapp:'WhatsApp',telefone:'Telefone',email:'E-mail',outro:'Outro'};
+function postSaleFormatDate(value){
+ if(!value)return '—';
+ const date=String(value).slice(0,10).split('-');
+ return date.length===3?date.reverse().join('/'):String(value);
+}
+function postSalePhoneForWhatsApp(value){
+ const digits=String(value||'').replace(/\D/g,'');
+ if(/^55\d{10,11}$/.test(digits))return digits;
+ if(/^\d{10,11}$/.test(digits))return '55'+digits;
+ return null;
+}
+function postSaleMessage(item){
+ const first=String(item.cliente_nome||'cliente').trim().split(/\s+/)[0];
+ const phoneName=[item.fabricante,item.modelo].filter(Boolean).join(' ');
+ return 'Olá, '+first+'! Aqui é da Tauron Glass. Estamos acompanhando sua experiência com a blindagem aplicada no '+phoneName+
+  ' em '+postSaleFormatDate(item.data_aplicacao)+'. Gostaríamos de saber como foi sua experiência e se podemos ajudar com alguma dúvida ou nova aplicação. Obrigado!';
+}
+function postSaleOpenWhatsApp(item){
+ if(!postSaleState.data || !postSaleState.data.elegiveis.some(x=>x.servico_id===item.servico_id)){
+  error('post-sale-error','Atualize a lista para confirmar a elegibilidade antes do contato.');return;
+ }
+ const phone=postSalePhoneForWhatsApp(item.cliente_telefone);
+ if(!phone){error('post-sale-error','Telefone inválido para WhatsApp. Atualize o cadastro em Clientes.');return;}
+ const target='https://wa.me/'+phone+'?text='+encodeURIComponent(postSaleMessage(item));
+ // Abre apenas texto pré-preenchido no WhatsApp. Não envia automaticamente nem grava contato.
+ const tab=window.open(target,'_blank','noopener,noreferrer');
+ if(!tab)error('post-sale-error','Seu navegador bloqueou a nova janela do WhatsApp. Permita pop-ups para abrir o contato.');
+}
+function postSaleRender(){
+ const d=postSaleState.data;if(!d)return;
+ const count=d.totais||{};
+ el('post-sale-count-eligible').textContent=String(count.elegiveis||0);
+ el('post-sale-count-upcoming').textContent=String(count.proximos||0);
+ el('post-sale-count-completed').textContent=String(count.contatados||0);
+ el('post-sale-today').textContent='Consulta: '+postSaleFormatDate(d.data_consulta)+' · Contato elegível a partir de 30 dias antes do aniversário da aplicação.';
+ for(const [tab,id] of [['eligible','post-sale-tab-eligible'],['upcoming','post-sale-tab-upcoming'],['completed','post-sale-tab-completed']]){
+  const active=tab===postSaleState.tab;
+  el(id).classList.toggle('post-sale-tab-active',active);
+  el(id).setAttribute('aria-pressed',String(active));
+ }
+ const items=postSaleState.tab==='eligible'?d.elegiveis:postSaleState.tab==='upcoming'?d.proximos:d.contatados;
+ const box=el('post-sale-list');box.replaceChildren();
+ if(!Array.isArray(items)||!items.length){
+  const message=postSaleState.tab==='eligible'?'Nenhum cliente elegível para contato nesta data.':
+   postSaleState.tab==='upcoming'?'Nenhum contato futuro pendente com autorização válida.':
+   'Ainda não existem contatos registrados nesta lista.';
+  box.append(node('p',message,'muted'));
+  return;
+ }
+ for(const item of items){
+  const card=node('div','','history-service-card post-sale-card');
+  card.append(node('h3',item.cliente_nome,'post-sale-client-name'));
+  card.append(node('p',(item.fabricante||'')+' '+(item.modelo||'')+' · '+(item.pacote||''),'gold'));
+  card.append(node('p','Aplicação: '+postSaleFormatDate(item.data_aplicacao)+' · 12 meses: '+postSaleFormatDate(item.renovacao_recomendada),'muted'));
+  if(postSaleState.tab==='upcoming'){
+   card.append(node('p','Disponível para contato a partir de '+postSaleFormatDate(item.data_inicio_contato)+'.','post-sale-upcoming-date'));
+  }else if(postSaleState.tab==='eligible'){
+   card.append(node('p','Contato: '+item.cliente_telefone+' · Autorização válida.','muted'));
+   const actions=node('div','','client-actions');
+   const wa=node('button','Abrir WhatsApp','outline');wa.type='button';
+   wa.disabled=!postSalePhoneForWhatsApp(item.cliente_telefone);
+   wa.addEventListener('click',()=>postSaleOpenWhatsApp(item));
+   const log=node('button','Registrar contato realizado','gold-button');log.type='button';
+   log.addEventListener('click',()=>postSaleOpenLog(item));
+   actions.append(wa,log);card.append(actions);
+  }else{
+   card.append(node('p','Contato realizado: '+postSaleFormatDate(item.data_contato)+
+    ' · '+(postSaleChannelLabels[item.canal_contato]||'Canal anterior não informado'),'muted'));
+   card.append(node('p','Resultado: '+(postSaleResultLabels[item.resultado_contato]||item.resposta||'Não registrado'),'muted'));
+   if(item.observacoes_contato)card.append(node('p','Observações: '+item.observacoes_contato,'muted'));
+  }
+  box.append(card);
+ }
+}
+async function postSaleLoad(){
+ if(!state.admin){error('data-error','Pós-venda disponível somente a administradores.');return;}
+ section('post-sale-panel');
+ const request=++postSaleState.request;
+ postSaleState.selected=null;show('post-sale-log-box',false);
+ postSaleState.busy=true;el('post-sale-refresh').disabled=true;
+ clear('post-sale-error');
+ el('post-sale-list').replaceChildren(node('p','Consultando rotina de pós-venda no Supabase…','muted'));
+ try{
+  const {data,error:err}=await db.rpc('listar_pos_venda_tauron',{p_data:null});
+  if(request!==postSaleState.request)return;
+  if(err)throw Error(err.message||'Não foi possível consultar o pós-venda.');
+  if(!data||!Array.isArray(data.elegiveis)||!Array.isArray(data.proximos)||!Array.isArray(data.contatados)){
+   throw Error('Consulta de pós-venda retornou informações incompletas.');
+  }
+  postSaleState.data=data;postSaleRender();
+ }catch(e){
+  if(request!==postSaleState.request)return;
+  postSaleState.data=null;
+  el('post-sale-list').replaceChildren();
+  error('post-sale-error','Falha na consulta de pós-venda: '+e.message);
+ }finally{
+  if(request===postSaleState.request){postSaleState.busy=false;el('post-sale-refresh').disabled=false;}
+ }
+}
+function postSaleOpenLog(item){
+ if(postSaleState.saving)return;
+ postSaleState.selected=item;
+ el('post-sale-target').textContent=item.cliente_nome+' · '+item.fabricante+' '+item.modelo+
+  ' · aplicação '+postSaleFormatDate(item.data_aplicacao);
+ el('post-sale-channel').value='whatsapp';
+ el('post-sale-result').value='mensagem_enviada';
+ el('post-sale-notes').value='';
+ el('post-sale-confirm').checked=false;el('post-sale-log-save').disabled=true;
+ clear('post-sale-log-error');clear('post-sale-success');
+ show('post-sale-log-box',true);
+ el('post-sale-log-box').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function postSaleSave(){
+ if(postSaleState.saving||!postSaleState.selected)return;
+ if(!el('post-sale-confirm').checked){error('post-sale-log-error','Confirme que o contato realmente ocorreu.');return;}
+ const row=postSaleState.selected;
+ if(!postSaleState.data?.elegiveis.some(i=>i.servico_id===row.servico_id)){
+  error('post-sale-log-error','O atendimento já não consta como elegível. Atualize o módulo.');return;
+ }
+ postSaleState.saving=true;el('post-sale-log-save').disabled=true;
+ clear('post-sale-log-error');clear('post-sale-error');
+ try{
+  const {error:err}=await db.rpc('registrar_contato_pos_venda_tauron',{
+   p_servico_id:row.servico_id,
+   p_canal:el('post-sale-channel').value,
+   p_resultado:el('post-sale-result').value,
+   p_observacoes:el('post-sale-notes').value.trim()||null
+  });
+  if(err)throw Error(err.message||'Registro recusado pelo Supabase.');
+  postSaleState.tab='completed';
+  await postSaleLoad();
+  el('post-sale-success').textContent='Contato registrado em homologação. Não foi enviada nenhuma mensagem automaticamente.';
+  show('post-sale-success',true);
+  el('post-sale-success').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(e){
+  error('post-sale-log-error','Não foi possível registrar o contato: '+e.message);
+  el('post-sale-log-error').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }finally{
+  postSaleState.saving=false;
+  el('post-sale-log-save').disabled=!el('post-sale-confirm').checked;
+ }
+}
+el('home-post-sale').addEventListener('click',postSaleLoad);
+el('post-sale-home').addEventListener('click',()=>{
+ if(postSaleState.saving){error('post-sale-log-error','Aguarde a gravação do contato antes de sair.');return;}
+ postSaleState.request++;postSaleState.selected=null;section('home');
+});
+el('post-sale-refresh').addEventListener('click',()=>{clear('post-sale-success');postSaleLoad();});
+for(const [tab,id] of [['eligible','post-sale-tab-eligible'],['upcoming','post-sale-tab-upcoming'],['completed','post-sale-tab-completed']]){
+ el(id).addEventListener('click',()=>{
+  postSaleState.tab=tab;postSaleState.selected=null;show('post-sale-log-box',false);clear('post-sale-error');postSaleRender();
+ });
+}
+el('post-sale-confirm').addEventListener('change',()=>{el('post-sale-log-save').disabled=!el('post-sale-confirm').checked||postSaleState.saving;});
+el('post-sale-log-save').addEventListener('click',postSaleSave);
+el('post-sale-log-cancel').addEventListener('click',()=>{postSaleState.selected=null;show('post-sale-log-box',false);clear('post-sale-log-error');});
