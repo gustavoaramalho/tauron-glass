@@ -251,9 +251,14 @@ async function loadServiceHistory(){
   }
 }
 
+function showCancelInlineError(message){
+ error('cancel-inline-error',message);
+ el('cancel-inline-error').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 function openCancellation(item){
   serviceHistoryState.selected=item;el('cancel-target').textContent=item.certificado_numero+' — '+item.cliente_nome+' — '+item.fabricante+' '+item.modelo;
-  el('cancel-reason').value='';el('cancel-confirm').checked=false;clear('history-message');
+  el('cancel-reason').value='';el('cancel-confirm').checked=false;
+  clear('history-message');clear('cancel-inline-error');
   show('cancel-box',true);el('cancel-box').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
@@ -277,9 +282,9 @@ async function removerPdfArquivado(certificadoId){
 async function cancelSelected(){
  if(serviceHistoryState.saving||!serviceHistoryState.selected)return;
  const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
- if(reason.length<10){error('history-message','Informe um motivo com pelo menos 10 caracteres.');return;}
- if(!el('cancel-confirm').checked){error('history-message','Confirme o cancelamento no checkbox.');return;}
- serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');
+ if(reason.length<5){showCancelInlineError('Informe pelo menos 5 caracteres no motivo. Você digitou '+reason.length+'.');el('cancel-reason').focus();return;}
+ if(!el('cancel-confirm').checked){showCancelInlineError('Marque o checkbox para confirmar o cancelamento.');el('cancel-confirm').focus();return;}
+ serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');clear('cancel-inline-error');
  try{
   const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
   if(err)throw Error('Supabase recusou o cancelamento: '+err.message);
@@ -294,10 +299,12 @@ async function cancelSelected(){
    el('history-success').textContent='Atendimento cancelado e PDF excluído do armazenamento, quando existente. Número do certificado reservado.';
    show('history-success',true);
   }
- }catch(e){error('history-message',e.message);}
+ }catch(e){showCancelInlineError('Não foi possível cancelar: '+e.message);}
  finally{serviceHistoryState.saving=false;el('cancel-submit').disabled=false;}
 }
-el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;show('cancel-box',false)});
+el('cancel-reason').addEventListener('input',()=>clear('cancel-inline-error'));
+el('cancel-confirm').addEventListener('change',()=>clear('cancel-inline-error'));
+el('cancel-abort').addEventListener('click',()=>{serviceHistoryState.selected=null;clear('cancel-inline-error');show('cancel-box',false)});
 el('cancel-submit').addEventListener('click',cancelSelected);
 
 
