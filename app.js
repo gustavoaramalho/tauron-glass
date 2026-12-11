@@ -222,7 +222,6 @@ async function loadServiceHistory(){
     }
     container.append(card);
   }
-  await scanOrphanPdfs();
 }
 
 function openCancellation(item){
@@ -336,9 +335,6 @@ async function cleanupSelected(){
     serviceHistoryState.cleaning=false;
     validateCleanupConfirmation();
   }
-  return;
-  /* Fim da exclusão integrada. */
-
 }
 el('cleanup-abort').addEventListener('click',()=>{
   serviceHistoryState.cleanupTarget=null;serviceHistoryState.cleanupPreview=null;show('cleanup-box',false);
