@@ -94,7 +94,7 @@ updateSession().catch(e=>error('login-error',String(e?.message||e)));
 
 
 /* V0.4 — Atendimento de homologação: confirmação explícita e gravação atômica */
-const intake={step:1,model:null,package:null,table:0,final:0,cost:null,saving:false};
+const intake={step:1,model:null,package:null,table:0,final:0,cost:null,saving:false,brand:'Todas'};
 const serviceElements={};
 function currencyField(n){return Number(n).toFixed(2);}
 function nvalue(raw){const v=String(raw??'').trim().replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(v))return NaN;return Number(v);}
@@ -107,10 +107,37 @@ for(const id of ['service-search','service-final-price','service-discount-amount
 for(const id of ['service-discount-approved','service-compat-approved','service-id-verified','service-final-confirm'])el(id).checked=false;
 el('service-id-type').value='';for(const r of document.querySelectorAll('input[name=service-consent]'))r.checked=false;
 el('service-consent-origin').value='presencial';el('service-date').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
-intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;
+intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;intake.brand='Todas';
 show('service-identifier-row',false);show('service-verify-row',false);show('service-origin-row',false);clearIntakeError();intakeSearch();intakeStep(1);}
-function intakeSearch(){const box=el('service-models');box.replaceChildren();const q=norm(el('service-search').value);const matching=state.models.filter(m=>norm(m.fabricante+' '+m.modelo).includes(q));for(const m of matching){const b=node('button',m.fabricante+' '+m.modelo,'service-option');b.type='button';b.addEventListener('click',()=>{intake.model=m;intake.package=null;intakeStep(2);});box.append(b);}
-if(matching.length===0)box.append(node('p','Modelo não encontrado. Cadastre-o no módulo Aparelhos antes de iniciar o atendimento.','muted'));}
+function renderIntakeBrandFilters(){
+ const group=el('service-brand-filters');group.replaceChildren();
+ const brands=['Todas',...new Set(state.models.map(m=>m.fabricante).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')))];
+ if(!brands.includes(intake.brand))intake.brand='Todas';
+ for(const brand of brands){
+  const btn=node('button',brand);
+  btn.type='button';
+  btn.classList.toggle('active',brand===intake.brand);
+  btn.setAttribute('aria-pressed',String(brand===intake.brand));
+  btn.addEventListener('click',()=>{intake.brand=brand;intakeSearch();});
+  group.append(btn);
+ }
+}
+function intakeSearch(){
+ const box=el('service-models');box.replaceChildren();
+ renderIntakeBrandFilters();
+ const q=norm(el('service-search').value);
+ const matching=state.models.filter(m=>(intake.brand==='Todas'||m.fabricante===intake.brand)&&norm(m.fabricante+' '+m.modelo).includes(q));
+ el('service-model-count').textContent=matching.length===1?'1 aparelho encontrado':matching.length+' aparelhos encontrados';
+ for(const m of matching){
+  const btn=node('button',m.fabricante+' '+m.modelo,'service-option');
+  btn.type='button';
+  btn.addEventListener('click',()=>{intake.model=m;intake.package=null;intakeStep(2);});
+  box.append(btn);
+ }
+ if(matching.length===0){
+  box.append(node('p',q||intake.brand!=='Todas'?'Nenhum aparelho corresponde aos filtros selecionados.':'Nenhum aparelho cadastrado. Cadastre-o em Aparelhos e preços antes do atendimento.','muted'));
+ }
+}
 function intakePackages(){const box=el('service-packages');box.replaceChildren();el('service-model-selected').textContent=intake.model.fabricante+' '+intake.model.modelo;for(const p of packages){const blocked=p[2].some(k=>intake.model[k]===false);const price=intake.model.precos?.[p[0]];const noPrice=price===null||price===undefined;
 const b=node('button','','service-option');b.type='button';b.disabled=blocked||noPrice;
 const desc=blocked?'Bloqueado por incompatibilidade':noPrice?'Preço não informado':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação técnica':'Compatível';
