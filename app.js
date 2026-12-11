@@ -3,6 +3,21 @@ import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+// Datas são armazenadas em ISO no Supabase e apresentadas em DD/MM/AAAA.
+function formatDateBr(value){
+ if(!value)return '—';
+ const raw=String(value);
+ const match=/^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(raw);
+ return match?match[3]+'/'+match[2]+'/'+match[1]:raw;
+}
+function parseDateBr(value){
+ const match=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value||'').trim());
+ if(!match)return null;
+ const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+ const date=new Date(Date.UTC(year,month-1,day));
+ if(date.getUTCFullYear()!==year||date.getUTCMonth()+1!==month||date.getUTCDate()!==day)return null;
+ return match[3]+'-'+match[2]+'-'+match[1];
+}
 const show=(id,on)=>el(id).classList.toggle('hidden',!on);
 const node=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=String(value??'');if(cls)x.className=cls;return x;};
 const surfaces=['comp_frente','comp_traseira','comp_cameras'];
@@ -114,7 +129,7 @@ function intakeStart(){if(!state.admin){error('data-error','Somente administrado
 for(const id of ['service-search','service-final-price','service-discount-amount','service-discount-pct','service-customer','service-phone','service-email','service-id-value','service-color','service-characteristics','service-notes'])el(id).value='';
 for(const id of ['service-id-verified','service-final-confirm'])el(id).checked=false;
 el('service-id-type').value='';for(const r of document.querySelectorAll('input[name=service-consent]'))r.checked=false;
-el('service-consent-origin').value='outro';const bounds=serviceDateBounds();el('service-date').min=bounds.min;el('service-date').max=bounds.max;el('service-date').value=bounds.max;
+el('service-consent-origin').value='outro';const bounds=serviceDateBounds();el('service-date').value=formatDateBr(bounds.max);
 intake.step=1;intake.model=null;intake.package=null;intake.table=0;intake.final=0;intake.cost=null;intake.saving=false;intake.brand='Todas';
 show('service-identifier-row',false);show('service-verify-row',false);clearIntakeError();intakeSearch();intakeStep(1);}
 function renderIntakeBrandFilters(){
@@ -181,15 +196,16 @@ add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',int
 add('Compatibilidade técnica',selectedPackage()[2].some(k=>intake.model[k]===null)?'Pendente no catálogo — confirmar tecnicamente ao concluir':'Compatível conforme cadastro');
 add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
 add('Cliente',el('service-customer').value.trim());add('Telefone',el('service-phone').value.trim());add('E-mail',el('service-email').value.trim()||'Não informado');add('Identificador',el('service-id-type').value?(el('service-id-type').value+': '+el('service-id-value').value.trim()):'Não informado');
-add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data',el('service-date').value);add('Responsável técnico','Homologação');}
+add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data da aplicação',el('service-date').value.trim());add('Responsável técnico','Homologação');}
 function intakeStep(n){intake.step=n;clearIntakeError();section('service');for(let i=1;i<=5;i++)show('service-step-'+i,i===n);
 const steps=el('service-steps');steps.replaceChildren();const labels=['Aparelho','Pacote','Preço','Cliente','Conclusão'];for(let i=1;i<=5;i++){const pill=node('span',i+' '+labels[i-1],i===n?'current':i<n?'done':'');steps.append(pill);}
 show('service-prev',n>1);show('service-next',n!==5&&n!==1&&n!==2);show('service-save',n===5);if(n===2)intakePackages();if(n===3)intakeNegotiation();if(n===5)intakeReview();}
 function intakeNext(){try{intakeValidate(intake.step);if(intake.step===3)intakeStep(4);else if(intake.step===4)intakeStep(5);}catch(e){intakeError(e.message);}}
-async function intakeSave(){if(intake.saving)return;try{intakeValidate(3);intakeValidate(4);if(!el('service-final-confirm').checked)throw Error('Marque a autorização final para gravar.');if(!el('service-date').value)throw Error('Informe a data de aplicação.');
-const dateBounds=serviceDateBounds();if(el('service-date').value<dateBounds.min||el('service-date').value>dateBounds.max)throw Error('Data fora do prazo: informe uma aplicação entre '+dateBounds.min+' e '+dateBounds.max+' (últimos 6 meses).');
+async function intakeSave(){if(intake.saving)return;try{intakeValidate(3);intakeValidate(4);if(!el('service-final-confirm').checked)throw Error('Marque a autorização final para gravar.');if(!el('service-date').value.trim())throw Error('Informe a data de aplicação.');
+const isoServiceDate=parseDateBr(el('service-date').value);if(!isoServiceDate)throw Error('Data inválida. Utilize DD/MM/AAAA.');
+const dateBounds=serviceDateBounds();if(isoServiceDate<dateBounds.min||isoServiceDate>dateBounds.max)throw Error('Data fora do prazo: informe uma aplicação entre '+formatDateBr(dateBounds.min)+' e '+formatDateBr(dateBounds.max)+' (últimos 6 meses).');
 const t=el('service-id-type').value;const permission=document.querySelector('input[name=service-consent]:checked').value==='true';const dto={
-modelo_id:intake.model.id,pacote:intake.package,data_aplicacao:el('service-date').value,valor_cobrado:intake.final,
+modelo_id:intake.model.id,pacote:intake.package,data_aplicacao:isoServiceDate,valor_cobrado:intake.final,
 nome:el('service-customer').value.trim(),telefone:el('service-phone').value.trim(),email:el('service-email').value.trim().toLowerCase()||null,tipo_identificador:t||null,identificador:t?el('service-id-value').value.trim():null,
 identificador_verificado:!!t&&el('service-id-verified').checked,cor:el('service-color').value.trim()||null,
 caracteristicas:el('service-characteristics').value.trim()||null,autoriza_pos_venda:permission,
@@ -203,7 +219,7 @@ complemento_confirmado:false,observacoes:el('service-notes').value.trim()
 const {data,error:err}=await db.rpc('registrar_atendimento_tauron',{p:dto});
 if(err)throw Error('Registro recusado pelo Supabase: '+err.message);
 const box=el('service-result-data');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
-add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',data.data_aplicacao);add('Garantia até',data.garantia_ate);section('service-result');await fetchResultCertificate(data.servico_id);
+add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',formatDateBr(data.data_aplicacao));add('Garantia até',formatDateBr(data.garantia_ate));section('service-result');await fetchResultCertificate(data.servico_id);
 }catch(e){intakeError(e.message);}finally{intake.saving=false;el('service-save').disabled=false;}}
 el('new-service').addEventListener('click',intakeStart);
 el('service-home').addEventListener('click',()=>{
@@ -253,7 +269,7 @@ async function loadServiceHistory(){
     const card=hNode('div','','history-service-card');
     const top=hNode('div','','history-line');top.append(hNode('strong',item.certificado_numero||'Sem número'),hNode('span',item.situacao==='CANCELADO'?'Cancelado':'Ativo',item.situacao==='CANCELADO'?'cancelled-label':'active-label'));card.append(top);
     card.append(hNode('p',item.fabricante+' '+item.modelo+' · '+item.pacote,'gold'));
-    card.append(hNode('p',item.cliente_nome+' · '+item.data_aplicacao,'muted'));
+    card.append(hNode('p',item.cliente_nome+' · '+formatDateBr(item.data_aplicacao),'muted'));
     card.append(hNode('p','Valor: '+money(item.valor_cobrado),'muted'));
     if(item.situacao==='CANCELADO'){
       card.append(hNode('p',item.certificado_excluido?'Certificado excluído do Supabase; número reservado.':'Certificado requer verificação.','muted'));
@@ -418,7 +434,7 @@ function renderCertificates(){
   const card=node('div','','history-service-card');
   const top=node('div','','history-line');top.append(node('strong',c.numero),node('span','Emitido no Supabase','active-label'));card.append(top);
   card.append(node('p',c.cliente_nome+' · '+c.fabricante+' '+c.modelo,'gold'));
-  card.append(node('p','Aplicação: '+c.data_aplicacao+' · Garantia até: '+(c.garantia_ate||'não informado'),'muted'));
+  card.append(node('p','Aplicação: '+formatDateBr(c.data_aplicacao)+' · Garantia até: '+formatDateBr(c.garantia_ate),'muted'));
   const b=node('button','Abrir certificado / Segunda via','outline');b.type='button';b.addEventListener('click',()=>selectCertificate(c));card.append(b);
   list.append(card);
  }
@@ -788,11 +804,7 @@ setupDashboardFilters();
 
 /* V0.7.21 — Clientes: consulta e edição restritas ao administrador da homologação. */
 const clientState={rows:[],total:0,selected:null,detail:null,request:0,detailRequest:0,pending:null,saving:false,searchTimer:null};
-const clientDate=iso=>{
- if(!iso)return 'Não informada';
- const text=String(iso).slice(0,10).split('-');
- return text.length===3?text.reverse().join('/'):String(iso);
-};
+const clientDate=iso=>iso?formatDateBr(iso):'Não informada';
 function clientStatus(isActive){return isActive?'Autorizado':'Não autorizado';}
 function clientResetPanels(){
  show('clients-selected',false);
@@ -1010,11 +1022,7 @@ const postSaleResultLabels={
  sem_resposta:'Sem resposta',interessado:'Cliente interessado',nao_interessado:'Cliente não interessado'
 };
 const postSaleChannelLabels={whatsapp:'WhatsApp',telefone:'Telefone',email:'E-mail',outro:'Outro'};
-function postSaleFormatDate(value){
- if(!value)return '—';
- const date=String(value).slice(0,10).split('-');
- return date.length===3?date.reverse().join('/'):String(value);
-}
+function postSaleFormatDate(value){return formatDateBr(value);}
 function postSalePhoneForWhatsApp(value){
  const digits=String(value||'').replace(/\D/g,'');
  if(/^55\d{10,11}$/.test(digits))return digits;
@@ -1067,14 +1075,18 @@ function postSaleRender(){
   const card=node('div','','history-service-card post-sale-card');
   card.append(node('h3',item.cliente_nome,'post-sale-client-name'));
   card.append(node('p',(item.fabricante||'')+' '+(item.modelo||'')+' · '+(item.pacote||''),'gold'));
-  card.append(node('p','Aplicação: '+postSaleFormatDate(item.data_aplicacao)+' · 12 meses: '+postSaleFormatDate(item.renovacao_recomendada),'muted'));
+  card.append(node('p','Certificado: '+(item.numero_certificado||'Não informado'),'muted'));
+   card.append(node('p','Data da aplicação: '+postSaleFormatDate(item.data_aplicacao),'muted'));
+   card.append(node('p','Vencimento da garantia: '+postSaleFormatDate(item.garantia_ate),'muted'));
+   card.append(node('p','Renovação recomendada (12 meses): '+postSaleFormatDate(item.renovacao_recomendada),'muted'));
   if(postSaleState.tab==='upcoming'){
    card.append(node('p','Disponível para contato a partir de '+postSaleFormatDate(item.data_inicio_contato)+'.','post-sale-upcoming-date'));
   }else if(postSaleState.tab==='eligible'){
    card.append(node('p','Contato: '+item.cliente_telefone+' · Autorização válida.','muted'));
    const actions=node('div','','client-actions');
-   const wa=node('button','Abrir WhatsApp','outline');wa.type='button';
+   const wa=node('button','Iniciar conversa no WhatsApp','outline');wa.type='button';
    wa.disabled=!postSalePhoneForWhatsApp(item.cliente_telefone);
+    if(wa.disabled)wa.title='Telefone fictício ou inválido: não é possível abrir conversa no WhatsApp.';
    wa.addEventListener('click',()=>postSaleOpenWhatsApp(item));
    const log=node('button','Registrar contato realizado','gold-button');log.type='button';
    log.addEventListener('click',()=>postSaleOpenLog(item));
