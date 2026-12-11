@@ -48,20 +48,27 @@ function logoSemFundo(){
      ctx.drawImage(img,0,0);
      const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
      const pixels=frame.data,w=canvas.width,h=canvas.height;
-     for(let y=0;y<h;y++){
-      let minX=w,maxX=-1;
-      for(let x=0;x<w;x++){
-       const k=(y*w+x)*4;
-       // O fundo externo e preto. Bordas douradas e texto prata
-       // apresentam luminosidade acima do limiar.
-       if(Math.max(pixels[k],pixels[k+1],pixels[k+2])>105){
-        minX=Math.min(minX,x);maxX=Math.max(maxX,x);
-       }
-      }
-      for(let x=0;x<w;x++){
-       const k=(y*w+x)*4;
-       if(maxX<minX||x<minX||x>maxX)pixels[k+3]=0;
-      }
+     // Remover somente os pixels escuros conectados ao contorno exterior.
+     // O preto dentro do escudo permanece intacto por estar isolado
+     // da borda da imagem pelo contorno metalico dourado.
+     const visited=new Uint8Array(w*h), queue=new Int32Array(w*h);
+     let head=0,tail=0;
+     function enqueue(pos){
+      if(visited[pos])return;
+      visited[pos]=1;
+      const k=pos*4;
+      if(Math.max(pixels[k],pixels[k+1],pixels[k+2])>=108)return;
+      queue[tail++]=pos;
+     }
+     for(let x=0;x<w;x++){enqueue(x);enqueue((h-1)*w+x);}
+     for(let y=0;y<h;y++){enqueue(y*w);enqueue(y*w+w-1);}
+     while(head<tail){
+      const pos=queue[head++], k=pos*4, x=pos%w, y=Math.floor(pos/w);
+      pixels[k+3]=0;
+      if(x>0)enqueue(pos-1);
+      if(x+1<w)enqueue(pos+1);
+      if(y>0)enqueue(pos-w);
+      if(y+1<h)enqueue(pos+w);
      }
      ctx.putImageData(frame,0,0);
      resolve(canvas.toDataURL('image/png'));
