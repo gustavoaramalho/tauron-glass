@@ -106,18 +106,16 @@
 </select></label>
 <label>Resultado do contato
 <select id="post-sale-result">
-<option value="mensagem_enviada">Mensagem enviada</option>
-<option value="cliente_respondeu">Cliente respondeu</option>
-<option value="sem_resposta">Contato realizado, sem resposta</option>
-<option value="interessado">Cliente demonstrou interesse</option>
-<option value="nao_interessado">Cliente não demonstrou interesse</option>
+<option value="" selected disabled>Selecione o resultado</option>
+<option value="sem_resposta">Sem resposta</option>
+<option value="interessado">Cliente interessado</option>
+<option value="nao_interessado">Cliente não interessado</option>
 </select></label>
 <label>Observações (opcional)
 <textarea id="post-sale-notes" rows="3" maxlength="500" placeholder="Registre informações relevantes do atendimento"></textarea></label>
-<label class="confirm"><input type="checkbox" id="post-sale-confirm"> Confirmo que realizei o contato indicado e que as informações registradas são verdadeiras.</label>
 <div id="post-sale-log-error" class="message error hidden" role="alert"></div>
 <div class="client-actions">
-<button id="post-sale-log-save" class="gold-button" type="button" disabled>Confirmar e registrar contato</button>
+<button id="post-sale-log-save" class="gold-button" type="button" disabled>Salvar</button>
 <button id="post-sale-log-cancel" class="outline" type="button">Cancelar</button>
 </div>
 </div>
@@ -305,5 +303,5 @@
 </section></main>
 <footer>TAURON GLASS · V0.7.23 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=35"></script>
+<script type="module" src="./app.js?v=36"></script>
 </body></html>
