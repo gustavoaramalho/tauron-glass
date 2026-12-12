@@ -1131,16 +1131,18 @@ function postSaleOpenLog(item){
  el('post-sale-target').textContent=item.cliente_nome+' · '+item.fabricante+' '+item.modelo+
   ' · aplicação '+postSaleFormatDate(item.data_aplicacao);
  el('post-sale-channel').value='whatsapp';
- el('post-sale-result').value='mensagem_enviada';
+ el('post-sale-result').value='';
  el('post-sale-notes').value='';
- el('post-sale-confirm').checked=false;el('post-sale-log-save').disabled=true;
+ el('post-sale-log-save').disabled=true;
  clear('post-sale-log-error');clear('post-sale-success');
  show('post-sale-log-box',true);
  el('post-sale-log-box').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function postSaleSave(){
  if(postSaleState.saving||!postSaleState.selected)return;
- if(!el('post-sale-confirm').checked){error('post-sale-log-error','Confirme que o contato realmente ocorreu.');return;}
+ if(!el('post-sale-channel').value||!['sem_resposta','interessado','nao_interessado'].includes(el('post-sale-result').value)){
+  error('post-sale-log-error','Selecione o canal e um dos três resultados de contato.');return;
+ }
  const row=postSaleState.selected;
  if(!postSaleState.data?.elegiveis.some(i=>i.servico_id===row.servico_id)){
   error('post-sale-log-error','O atendimento já não consta como elegível. Atualize o módulo.');return;
@@ -1165,7 +1167,7 @@ async function postSaleSave(){
   el('post-sale-log-error').scrollIntoView({behavior:'smooth',block:'nearest'});
  }finally{
   postSaleState.saving=false;
-  el('post-sale-log-save').disabled=!el('post-sale-confirm').checked;
+  el('post-sale-log-save').disabled=!postSaleState.selected||!el('post-sale-channel').value||!['sem_resposta','interessado','nao_interessado'].includes(el('post-sale-result').value);
  }
 }
 el('home-post-sale').addEventListener('click',postSaleLoad);
@@ -1180,6 +1182,10 @@ for(const [tab,id] of [['eligible','post-sale-tab-eligible'],['upcoming','post-s
   postSaleState.tab=tab;postSaleState.selected=null;show('post-sale-log-box',false);clear('post-sale-error');postSaleRender();
  });
 }
-el('post-sale-confirm').addEventListener('change',()=>{el('post-sale-log-save').disabled=!el('post-sale-confirm').checked||postSaleState.saving;});
+function postSaleFormValidity(){
+ el('post-sale-log-save').disabled=postSaleState.saving||!postSaleState.selected||!el('post-sale-channel').value||!['sem_resposta','interessado','nao_interessado'].includes(el('post-sale-result').value);
+}
+el('post-sale-channel').addEventListener('change',postSaleFormValidity);
+el('post-sale-result').addEventListener('change',postSaleFormValidity);
 el('post-sale-log-save').addEventListener('click',postSaleSave);
 el('post-sale-log-cancel').addEventListener('click',()=>{postSaleState.selected=null;show('post-sale-log-box',false);clear('post-sale-log-error');});
