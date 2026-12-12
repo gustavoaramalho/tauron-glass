@@ -1,7 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
+import { certificateLogo } from './certificate-logo.js';
 import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=02';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
+el('brand-logo').src=certificateLogo;
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 // Datas são armazenadas em ISO no Supabase e apresentadas em DD/MM/AAAA.
 function formatDateBr(value){
