@@ -31,7 +31,7 @@ function error(id,message){el(id).textContent=message;show(id,true);}
 function clear(id){el(id).textContent='';show(id,false);}
 function section(target){for(const name of ['home','catalog','editor','import-panel','review-panel','history-panel','service','service-result','service-history','certificates-panel','management-dashboard','clients-panel','post-sale-panel'])show(name,name===target);window.scrollTo({top:0,behavior:'smooth'});}
 function norm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
-function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Compatibilidade pendente';return 'Compatível';}
+function packageState(m,p){if(p[2].some(s=>m[s]===false))return 'Bloqueado por incompatibilidade';if(!m.precos||m.precos[p[0]]==null)return 'Preço não informado';if(p[2].some(s=>m[s]===null))return 'Pendente — requer confirmação no atendimento';return 'Compatível';}
 function packageLine(m,p){const row=node('div','','package');const left=node('div','');left.append(node('strong',p[0]+' — '+p[1]));const st=packageState(m,p);left.append(node('small',st,st.startsWith('Bloqueado')?'bad':'muted'));row.append(left);
 const val=m.precos?.[p[0]];
 const price=val==null?'—':money(val);
@@ -88,7 +88,20 @@ state.loading=false;if(err){error('save-error','Gravação recusada: '+err.messa
 state.pending=null;state.editing=null;state.importTarget=null;const ok=await loadCatalog();if(ok){state.query='';el('search').value='';state.brand='Todas';state.selected=state.models.find(m=>m.id===data?.id)||null;render();section('catalog');el('connection').textContent='Salvo no Supabase: '+(data?.modelo??d.modelo);}}
 async function openHistory(m){clear('data-error');el('history-list').replaceChildren();const {data,error:err}=await db.from('historico_modelos_app').select('acao,operador_id,antes,depois,registrado_em').eq('modelo_id',m.id).order('registrado_em',{ascending:false}).limit(40);
 if(err){error('data-error','Histórico indisponível: '+err.message);return;}
-el('history-list').append(node('h3',m.fabricante+' '+m.modelo));if(!data?.length)el('history-list').append(node('p','Sem alterações registradas após a implantação deste controle.','muted'));for(const x of data||[]){const card=node('div','','history-card');const time=new Date(x.registrado_em).toLocaleString('pt-BR');card.append(node('strong',(x.acao==='CRIAR'?'Cadastro':'Edição')+' · '+time));const before=x.antes||{},after=x.depois||{};const changed=Object.keys(after).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).filter(k=>!['alterado_em','versao_registro'].includes(k));card.append(node('p','Campos: '+(changed.join(', ')||'nenhum'),'muted'));el('history-list').append(card);}section('history-panel');}
+el('history-list').append(node('h3',m.fabricante+' '+m.modelo));if(!data?.length)el('history-list').append(node('p','Sem alterações registradas após a implantação deste controle.','muted'));for(const x of data||[]){const card=node('div','','history-card');const time=new Date(x.registrado_em).toLocaleString('pt-BR');card.append(node('strong',(x.acao==='CRIAR'?'Cadastro':'Edição')+' · '+time));const before=x.antes||{},after=x.depois||{};const changed=Object.keys(after).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).filter(k=>!['alterado_em','versao_registro'].includes(k));card.append(node('p','Campos: '+(changed.join(', ')||'nenhum'),'muted'));el('history-list').append(card);}const {data:precificacoes,error:historicoErro}=await db.rpc('listar_historico_precificacao_tauron',{p_modelo_id:m.id});
+if(historicoErro){el('history-list').append(node('p','Histórico comercial: '+historicoErro.message,'muted'));}
+else {el('history-list').append(node('h3','Histórico de precificações'));
+ if(!precificacoes?.length)el('history-list').append(node('p','Nenhuma nova revisão de precificação registrada após a ativação deste controle. Os dados anteriores seguem no histórico de edições.','muted'));
+ for(const h of precificacoes||[]){const card=node('div','','history-card');
+ const dt=h.pesquisa_em?formatDateBr(h.pesquisa_em):'Não informada';
+ card.append(node('strong',(h.tipo_evento==='CADASTRO'?'Cadastro':'Revisão')+' · '+new Date(h.registrado_em).toLocaleString('pt-BR')));
+ card.append(node('p','Pesquisa: '+dt+' · Método: '+String(h.criterio_mercado||'NAO_INFORMADO').replaceAll('_',' ')+' · Valor de mercado: '+(h.valor_mercado==null?'Não informado':money(h.valor_mercado))+' · FVC: '+(h.fvc??'—')));
+ const ps=h.precos||{};card.append(node('p',['TG01','TG02','TG03','TG04'].map(k=>k+' '+(ps[k]==null?'—':money(ps[k]))).join(' | ')));
+ if(h.fontes)card.append(node('p','Fontes: '+h.fontes,'muted'));
+ if(h.observacoes)card.append(node('p','Observações: '+h.observacoes,'muted'));
+ el('history-list').append(card);
+ }}
+section('history-panel');}
 async function updateSession(){const {data,error:err}=await db.auth.getSession();if(err)error('login-error',err.message);const logged=!!data?.session;show('signin',!logged);show('workspace',logged);show('logout',logged);if(!logged){state.admin=false;return;}
 const {data:profile,error:pErr}=await db.from('meu_perfil_tauron_app').select('perfil,ativo').maybeSingle();state.admin=!pErr&&profile?.ativo===true&&profile?.perfil==='administrador';setActions();if(!pErr&&!profile)error('data-error','Conta autenticada, mas ainda não autorizada para acessar o catálogo.');await loadCatalog();section('home');}
 el('login-form').addEventListener('submit',async e=>{e.preventDefault();clear('login-error');el('login-submit').disabled=true;const {error:err}=await db.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('login-submit').disabled=false;el('password').value='';if(err){error('login-error','Falha no login: '+err.message);return;}await updateSession();});
