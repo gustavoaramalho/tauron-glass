@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.24</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.25</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
 <h2>Menu principal</h2>
@@ -58,11 +58,11 @@
 <label>Valor de mercado (R$)<input name="valor_mercado" inputmode="decimal"></label>
 <label>FVC<select name="fvc"><option value="">Não informado</option><option value="0.4">0,4</option><option value="0.5">0,5</option><option value="0.6">0,6</option><option value="0.7">0,7</option><option value="0.8">0,8</option><option value="0.9">0,9</option><option value="1">1,0</option><option value="1.2">1,2</option><option value="1.4">1,4</option></select></label>
 <label>Versão das regras<select name="versao_precificacao"><option value="">Não informada</option><option value="V03">V03 — histórico</option><option value="V04">V04 — atual</option></select></label></div>
-<label>Observações<textarea name="observacoes" rows="3"></textarea></label>
+<label>Observações<textarea name="observacoes" rows="3" placeholder="Para novas precificações V04: PESQUISA_DATA=AAAA-MM-DD; CRITERIO_MERCADO=MEDIANA_3 (ou MEDIA_AUTORIZADA_2 / VALOR_FIXADO_AUTORIZADO); JUSTIFICATIVA=...; EXCECAO_AUTORIZADA=SIM quando houver avaliação individual."></textarea></label>
 <label>Fontes consultadas (URLs, separadas por ponto e vírgula)<textarea name="fonte" rows="2"></textarea></label>
 <p id="form-error" class="message error hidden" role="alert"></p><button class="gold-button" type="submit">Conferir antes de salvar</button></form>
 </section>
-<section id="import-panel" class="panel hidden"><button id="import-back" type="button" class="outline">← Voltar</button><h2 id="import-title">Importar precificação</h2><p class="muted">Cole exatamente um bloco TAURON_IMPORT_V1 do Precificador Tauron Glass. A importação não salva sem sua confirmação.</p>
+<section id="import-panel" class="panel hidden"><button id="import-back" type="button" class="outline">← Voltar</button><h2 id="import-title">Importar precificação</h2><p class="muted">Cole exatamente um bloco TAURON_IMPORT_V1 do Precificador Tauron Glass. A importação não salva sem sua confirmação. A V04 exige data e critério de pesquisa em OBSERVACOES; avaliações individuais autorizadas podem utilizar média de duas ofertas ou valor definido, com justificativa registrada.</p>
 <textarea id="import-text" rows="15" spellcheck="false" placeholder="TAURON_IMPORT_V1&#10;FABRICANTE=...&#10;...&#10;FIM_TAURON_IMPORT"></textarea>
 <p id="import-error" class="message error hidden" role="alert"></p><button id="validate-import" class="gold-button" type="button">Validar e conferir</button></section>
 <section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
@@ -301,7 +301,7 @@
 <section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 
 </section></main>
-<footer>TAURON GLASS · V0.7.24 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<footer>TAURON GLASS · V0.7.25 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=39"></script>
+<script type="module" src="./app.js?v=40"></script>
 </body></html>
