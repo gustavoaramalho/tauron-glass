@@ -63,7 +63,18 @@ return d;}
 function validateData(d,target=null,origin='manual'){if(d.fabricante.length<2||d.modelo.length<2)throw Error('Informe fabricante e modelo.');if(!['Smartphone','Tablet','Relógio','Controle de drone'].includes(d.categoria))throw Error('Categoria inválida.');if(!['Validado','Provisório','Pendente'].includes(d.status))throw Error('Status inválido.');if(d.comp_frente===false)throw Error('Todos os pacotes exigem frente: modelo sem pacote aplicável.');for(const p of packages){const n=d.precos[p[0]];const blocked=p[2].some(s=>d[s]===false);if(!blocked&&n==null)throw Error('Informe o preço de '+p[0]+' ou marque a superfície incompatível.');if(n!=null&&(n<150||n>450))throw Error('Preço fora do intervalo permitido em '+p[0]+' (R$ 150 a R$ 450).');}
 if(d.status==='Validado'&&surfaces.some(s=>d[s]===null))throw Error('Modelo validado não pode ter compatibilidade pendente.');if(d.fvc!==null&&![.4,.5,.6,.7,.8,.9,1,1.2,1.4].includes(d.fvc))throw Error('FVC fora das faixas aprovadas.');
 if(state.models.some(m=>norm(m.fabricante)===norm(d.fabricante)&&norm(m.modelo)===norm(d.modelo)&&m.id!==(target?.id??null)))throw Error('Este aparelho já está cadastrado. Use a opção Editar.');
-if(origin==='import'&&d.versao_precificacao==='V04'&&d.valor_mercado!==null){const urls=(d.fonte.match(/https?:\/\/\S+/g)||[]);if(urls.length<3)throw Error('V04 exige links de pelo menos três ofertas válidas.');}
+if(origin==='import'&&d.versao_precificacao==='V04'&&d.valor_mercado!==null){
+ const obs=d.observacoes||'';
+ const met=obs.match(/(?:^|;\s*)CRITERIO_MERCADO=([A-Z_0-9]+)/)?.[1];
+ const data=obs.match(/(?:^|;\s*)PESQUISA_DATA=(\d{4}-\d{2}-\d{2})/)?.[1];
+ const urls=(d.fonte.match(/https?:\/\/[^\s;]+/g)||[]);
+ if(!data)throw Error('V04 exige PESQUISA_DATA=AAAA-MM-DD em OBSERVACOES.');
+ if(!met)throw Error('V04 exige CRITERIO_MERCADO em OBSERVACOES.');
+ if(met==='MEDIANA_3'&&urls.length<3)throw Error('MEDIANA_3 exige ao menos três links de ofertas verificadas.');
+ if(met==='MEDIA_AUTORIZADA_2'&&urls.length<2)throw Error('MEDIA_AUTORIZADA_2 exige ao menos dois links de ofertas verificadas.');
+ if(!['MEDIANA_3','MEDIA_AUTORIZADA_2','VALOR_FIXADO_AUTORIZADO'].includes(met))throw Error('Critério de mercado V04 desconhecido.');
+ if(met!=='MEDIANA_3'&&(!obs.includes('EXCECAO_AUTORIZADA=SIM')||!obs.includes('JUSTIFICATIVA=')))throw Error('Exceção exige aprovação expressa e justificativa em OBSERVACOES.');
+}
 }
 function parseImport(text){const lines=text.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(lines[0]!=='TAURON_IMPORT_V1'||lines.at(-1)!=='FIM_TAURON_IMPORT')throw Error('Bloco TAURON_IMPORT_V1 inválido. Verifique início e fim.');if(lines.length!==importKeys.length+2)throw Error('O bloco deve conter exatamente as 19 chaves obrigatórias.');
 const raw={};for(const line of lines.slice(1,-1)){const pos=line.indexOf('=');if(pos<1)throw Error('Linha sem CHAVE=VALOR.');const key=line.slice(0,pos).trim();if(!importKeys.includes(key)||Object.hasOwn(raw,key))throw Error('Chave desconhecida ou duplicada: '+key);raw[key]=line.slice(pos+1).trim();}
