@@ -341,7 +341,7 @@ async function loadServiceHistory(){
     if(item.situacao==='CANCELADO'){
       card.append(hNode('p',item.certificado_excluido?'Certificado excluído do Supabase; número reservado.':'Certificado requer verificação.','muted'));
       card.append(hNode('p','Motivo: '+(item.motivo_cancelamento||'Não informado'),'muted'));
-      if(item.certificado_excluido){
+      if(false && item.certificado_excluido){
         const cleanBtn=hNode('button','Excluir dados fictícios definitivamente','danger-btn');
         cleanBtn.type='button';cleanBtn.addEventListener('click',()=>openCleanup(item));card.append(cleanBtn);
       }
@@ -384,23 +384,16 @@ async function removerPdfArquivado(certificadoId){
 async function cancelSelected(){
  if(serviceHistoryState.saving||!serviceHistoryState.selected)return;
  const reason=el('cancel-reason').value.trim(),item=serviceHistoryState.selected;
- if(reason.length<5){showCancelInlineError('Informe pelo menos 5 caracteres no motivo. Você digitou '+reason.length+'.');el('cancel-reason').focus();return;}
+ if(reason.length<10){showCancelInlineError('Informe pelo menos 10 caracteres no motivo. Você digitou '+reason.length+'.');el('cancel-reason').focus();return;}
  if(!el('cancel-confirm').checked){showCancelInlineError('Marque o checkbox para confirmar o cancelamento.');el('cancel-confirm').focus();return;}
  serviceHistoryState.saving=true;el('cancel-submit').disabled=true;clear('history-message');clear('cancel-inline-error');
  try{
   const {data,error:err}=await db.rpc('cancelar_atendimento_tauron',{p_servico_id:item.id,p_motivo:reason});
   if(err)throw Error('Supabase recusou o cancelamento: '+err.message);
-  let pdfErro=null;
-  try{await removerPdfArquivado(data?.certificado_id_cancelado||item.certificado_id);}catch(e){pdfErro=e.message;}
   serviceHistoryState.selected=null;
   await loadServiceHistory();
-  if(pdfErro){
-   error('history-message','O atendimento foi cancelado, mas houve falha ao excluir o PDF: '+pdfErro+
-   ' A limpeza definitiva do registro tentará remover o arquivo novamente.');
-  }else{
-   el('history-success').textContent='Atendimento cancelado e PDF excluído do armazenamento, quando existente. Número do certificado reservado.';
-   show('history-success',true);
-  }
+  el('history-success').textContent='Atendimento cancelado. O certificado e o PDF original foram preservados para auditoria; número não reutilizável.';
+  show('history-success',true);
  }catch(e){showCancelInlineError('Não foi possível cancelar: '+e.message);}
  finally{serviceHistoryState.saving=false;el('cancel-submit').disabled=false;}
 }
@@ -483,7 +476,7 @@ el('cleanup-submit').addEventListener('click',cleanupSelected);
 /* V0.7 — Certificados existentes: leitura segura, PDF, segunda via e compartilhamento */
 const certState={items:[],selected:null,result:null,loading:false,masterBytes:null,masterPromise:null,masterChecked:false};
 const certShareCache={files:new Map(),pending:new Map()};
-function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' - '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Documento de homologação sem validade comercial.';}
+function certificateText(row){return 'Certificado Tauron Glass '+row.numero+' — '+(row.fabricante||row.dados_emissao?.fabricante||'')+' '+(row.modelo||row.dados_emissao?.modelo||'')+'. Garantia de aplicação conforme termo do certificado.';}
 function certificateAlert(id,msg,bad=false){const x=el(id);x.textContent=msg;x.classList.toggle('error',bad);show(id,!!msg);}
 async function loadCertificates(){
  if(!state.admin){error('data-error','Operador sem permissão para consultar certificados.');return;}
@@ -534,7 +527,7 @@ async function fetchResultCertificate(serviceId){
 }
 function certificateRow(scope){const row=scope==='result'?certState.result:certState.selected;if(!row)throw Error('Nenhum certificado selecionado.');return row;}
 const CERT_BUCKET='tauron-certificados';
-function archivePath(row){return 'homologacao/'+row.id+'.pdf';}
+function archivePath(row){return 'producao/'+row.id+'.pdf';}
 async function officialMasterBytes(){
  if(certState.masterBytes)return certState.masterBytes;
  if(!certState.masterPromise){
@@ -572,7 +565,7 @@ async function checkMasterStatus(){
 }
 async function archiveExists(path){
  const fileName=path.split('/').pop();
- const {data,error:err}=await db.storage.from(CERT_BUCKET).list('homologacao',{limit:100,search:fileName});
+ const {data,error:err}=await db.storage.from(CERT_BUCKET).list(path.split('/')[0],{limit:100,search:fileName});
  if(err)throw Error('Falha ao consultar a lista de certificados: '+String(err.message||err.statusCode||err));
  return (data||[]).some(item=>item.name===fileName);
 }
@@ -678,7 +671,7 @@ function performCertificateAction(scope,action){
   const pending=navigator.share({
    files:[file],
    title:'Certificado Tauron Glass '+row.numero,
-   text:'Certificado Tauron Glass '+row.numero+' — homologação, sem validade comercial.'
+   text:certificateText(row)
   });
   feedback(scope,'Certificado anexado. Escolha WhatsApp, E-mail ou outro aplicativo na janela do sistema.');
   pending.then(()=>{
