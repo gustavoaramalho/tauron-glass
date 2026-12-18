@@ -1219,7 +1219,7 @@ async function postSaleSave(){
   if(err)throw Error(err.message||'Registro recusado pelo Supabase.');
   postSaleState.tab='completed';
   await postSaleLoad();
-  el('post-sale-success').textContent='Contato registrado em homologação. Não foi enviada nenhuma mensagem automaticamente.';
+  el('post-sale-success').textContent='Contato registrado no pós-venda. Nenhuma mensagem foi enviada automaticamente.';
   show('post-sale-success',true);
   el('post-sale-success').scrollIntoView({behavior:'smooth',block:'nearest'});
  }catch(e){
