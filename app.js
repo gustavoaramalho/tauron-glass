@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 import { certificateLogo } from './certificate-logo.js';
-import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=02';
+import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=03';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 el('brand-logo').src=certificateLogo;
@@ -24,6 +24,8 @@ const show=(id,on)=>el(id).classList.toggle('hidden',!on);
 const node=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=String(value??'');if(cls)x.className=cls;return x;};
 const surfaces=['comp_frente','comp_traseira','comp_cameras'];
 const packages=[['TG01','Frente',['comp_frente']],['TG02','Frente + traseira',['comp_frente','comp_traseira']],['TG03','Frente + câmeras',['comp_frente','comp_cameras']],['TG04','Completo',['comp_frente','comp_traseira','comp_cameras']]];
+const courtesyPackages=[['CT01','Frente',['comp_frente']],['CT02','Frente + traseira',['comp_frente','comp_traseira']],['CT03','Frente + câmeras',['comp_frente','comp_cameras']],['CT04','Completo',['comp_frente','comp_traseira','comp_cameras']]];
+const isCourtesy=code=>courtesyPackages.some(p=>p[0]===code);
 const fields=['fabricante','modelo','categoria','status',...surfaces,'TG01','TG02','TG03','TG04','area_frente','area_traseira','area_cameras','valor_mercado','fvc','observacoes','fonte'];
 const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA','AREA_CAMERAS','COMP_FRENTE','COMP_TRASEIRA','COMP_CAMERAS','VALOR_MERCADO','FVC','TG01','TG02','TG03','TG04','STATUS','PRECIFICACAO','OBSERVACOES','FONTES'];
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
@@ -141,7 +143,7 @@ function currencyField(n){return Number(n).toFixed(2);}
 function nvalue(raw){const v=String(raw??'').trim().replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(v))return NaN;return Number(v);}
 function intakeError(msg){error('service-error',msg);el('service-error').scrollIntoView({block:'nearest'});}
 function clearIntakeError(){clear('service-error');}
-function selectedPackage(){return packages.find(p=>p[0]===intake.package);}
+function selectedPackage(){return [...packages,...courtesyPackages].find(p=>p[0]===intake.package);}
 function packageCost(m,p){if(!m||!p)return null;let sum=0;for(const surf of p[2]){const field={comp_frente:'area_frente',comp_traseira:'area_traseira',comp_cameras:'area_cameras'}[surf];const n=m[field]===null||m[field]===undefined?NaN:Number(m[field]);if(!Number.isFinite(n)||n<0)return null;sum+=n;}return Math.round((sum*15/197.1546+Number.EPSILON)*100)/100;}
 function serviceDateBounds(){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'});
@@ -187,25 +189,49 @@ function intakeSearch(){
   box.append(node('p',q||intake.brand!=='Todas'?'Nenhum aparelho corresponde aos filtros selecionados.':'Nenhum aparelho cadastrado. Cadastre-o em Aparelhos e preços antes do atendimento.','muted'));
  }
 }
-function intakePackages(){const box=el('service-packages');box.replaceChildren();el('service-model-selected').textContent=intake.model.fabricante+' '+intake.model.modelo;for(const p of packages){const blocked=p[2].some(k=>intake.model[k]===false);const price=intake.model.precos?.[p[0]];const noPrice=price===null||price===undefined;
-const b=node('button','','service-option');b.type='button';b.disabled=blocked||noPrice;
-const desc=blocked?'Bloqueado por incompatibilidade':noPrice?'Preço não informado':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação técnica':'Compatível';
-b.append(node('strong',p[0]+' — '+p[1]),node('span',blocked?'Bloqueado'+(noPrice?'':' (teórico: '+money(price)+')'):noPrice?'Indisponível':money(price),'gold'),node('small',desc,'muted'));
-b.addEventListener('click',()=>{intake.package=p[0];intake.table=Number(price);intake.final=Number(price);intake.cost=packageCost(intake.model,p);el('service-final-price').value=currencyField(price);updateNegotiation('final');intakeStep(3);});box.append(b);}}
-function updateNegotiation(changed){if(!intake.package)return;const table=intake.table;let final;
+function intakeSelectPackage(p,price){
+ intake.package=p[0];intake.table=Number(price);intake.final=Number(price);intake.cost=packageCost(intake.model,p);
+ el('service-final-price').value=currencyField(price);updateNegotiation('final');intakeStep(3);
+}
+function intakePackages(){
+ const box=el('service-packages');box.replaceChildren();
+ el('service-model-selected').textContent=intake.model.fabricante+' '+intake.model.modelo;
+ for(const p of packages){
+  const blocked=p[2].some(k=>intake.model[k]===false);
+  const price=intake.model.precos?.[p[0]];const noPrice=price===null||price===undefined;
+  const b=node('button','','service-option');b.type='button';b.disabled=blocked||noPrice;
+  const desc=blocked?'Bloqueado por incompatibilidade':noPrice?'Preço não informado':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação técnica':'Compatível';
+  b.append(node('strong',p[0]+' — '+p[1]),node('span',blocked?'Bloqueado'+(noPrice?'':' (teórico: '+money(price)+')'):noPrice?'Indisponível':money(price),'gold'),node('small',desc,'muted'));
+  b.addEventListener('click',()=>intakeSelectPackage(p,price));box.append(b);
+ }
+ const free=node('button','','service-option');free.type='button';
+ free.append(node('strong','Cortesia'),node('span',money(0),'gold'),node('small','Gratuita — escolha as superfícies incluídas','muted'));
+ const choices=node('div','','service-packages');choices.classList.add('hidden');
+ free.addEventListener('click',()=>{choices.classList.toggle('hidden');free.setAttribute('aria-expanded',String(!choices.classList.contains('hidden')));});
+ free.setAttribute('aria-expanded','false');box.append(free,choices);
+ for(const p of courtesyPackages){
+  const blocked=p[2].some(k=>intake.model[k]===false);
+  const b=node('button','','service-option');b.type='button';b.disabled=blocked;
+  const desc=blocked?'Bloqueado por incompatibilidade':p[2].some(k=>intake.model[k]===null)?'Compatibilidade pendente — exige confirmação':'Cortesia sem cobrança';
+  b.append(node('strong','Cortesia — '+p[1]),node('span',blocked?'Indisponível':money(0),'gold'),node('small',desc,'muted'));
+  b.addEventListener('click',()=>intakeSelectPackage(p,0));choices.append(b);
+ }
+}
+function updateNegotiation(changed){if(!intake.package)return;const table=intake.table;if(isCourtesy(intake.package)){intake.final=0;el('service-final-price').value='0.00';el('service-discount-amount').value='0.00';el('service-discount-pct').value='0.00';return;}let final;
 if(changed==='amount'){const discount=nvalue(el('service-discount-amount').value);if(!Number.isFinite(discount))return;final=Math.round((table-discount)*100)/100;}
 else if(changed==='percent'){const pct=nvalue(el('service-discount-pct').value);if(!Number.isFinite(pct))return;final=Math.round((table*(1-pct/100))*100)/100;}
 else {final=nvalue(el('service-final-price').value);if(!Number.isFinite(final))return;}
 if(final<0||final>table)return;intake.final=final;el('service-final-price').value=currencyField(final);el('service-discount-amount').value=currencyField(table-final);el('service-discount-pct').value=currencyField(table?(table-final)*100/table:0);}
 function intakeNegotiation(){const p=selectedPackage();el('service-package-selected').textContent=intake.model.fabricante+' '+intake.model.modelo+' · '+p[0]+' — '+p[1];
 el('service-table-price').value=money(intake.table);el('service-final-price').value=currencyField(intake.final);
+const free=isCourtesy(intake.package);for(const id of ['service-final-price','service-discount-amount','service-discount-pct'])el(id).readOnly=free;
 updateNegotiation('final');const pending=p[2].some(k=>intake.model[k]===null);show('service-compat-warning',pending);el('service-cost-estimate').textContent=intake.cost===null?'Custo dos insumos: pendente (faltam áreas deste pacote). Não será possível concluir o serviço até cadastrar as áreas.':'Custo estimado dos insumos: '+money(intake.cost)+' (o Supabase calculará novamente ao salvar).';}
 function intakeId(){const entered=!!el('service-id-type').value;show('service-identifier-row',entered);show('service-verify-row',entered);if(!entered){el('service-id-value').value='';el('service-id-verified').checked=false;}}
 function intakeConsent(){/* Consentimento explícito continua obrigatório; origem não é solicitada ao cliente. */}
 function imeiValid(s){if(!/^\d{15}$/.test(s))return false;let sum=0;for(let i=0;i<15;i++){let x=Number(s[i]);if(i%2===1){x*=2;if(x>9)x-=9;}sum+=x;}return sum%10===0;}
 function intakeValidate(step){clearIntakeError();
 if(step===1&&!intake.model)throw Error('Selecione um modelo.');if(step===2&&!intake.package)throw Error('Selecione um pacote.');
-if(step===3){const amt=nvalue(el('service-final-price').value);if(!Number.isFinite(amt)||amt<=0||amt>intake.table)throw Error('Valor final deve ser maior que zero e não pode ultrapassar a tabela.');
+if(step===3){const amt=nvalue(el('service-final-price').value);if(!Number.isFinite(amt)||(isCourtesy(intake.package)?amt!==0:amt<=0||amt>intake.table))throw Error(isCourtesy(intake.package)?'Cortesia deve ter valor R$ 0,00.':'Valor final deve ser maior que zero e não pode ultrapassar a tabela.');
 intake.final=amt;
 if(selectedPackage()[2].some(k=>intake.model[k]===false))throw Error('Pacote contém superfície incompatível.');
 if(intake.cost===null)throw Error('Custo de insumos pendente: cadastre as áreas das superfícies para prosseguir.');}
@@ -218,7 +244,7 @@ if(!document.querySelector('input[name=service-consent]:checked'))throw Error('R
 }
 function intakeReview(){const box=el('service-review');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
 const consent=document.querySelector('input[name=service-consent]:checked')?.value==='true';
-add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Tabela',money(intake.table));add('Valor negociado',money(intake.final));add('Desconto',money(intake.table-intake.final));
+add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',isCourtesy(intake.package)?'Cortesia — '+selectedPackage()[1]:intake.package);add('Tabela',money(intake.table));add('Valor negociado',money(intake.final));add('Desconto',money(intake.table-intake.final));
 add('Compatibilidade técnica',selectedPackage()[2].some(k=>intake.model[k]===null)?'Pendente no catálogo — confirmar tecnicamente ao concluir':'Compatível conforme cadastro');
 add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
 add('Cliente',el('service-customer').value.trim());add('Telefone',el('service-phone').value.trim());add('E-mail',el('service-email').value.trim()||'Não informado');add('Identificador',el('service-id-type').value?(el('service-id-type').value+': '+el('service-id-value').value.trim()):'Não informado');
@@ -245,7 +271,7 @@ complemento_confirmado:false,observacoes:el('service-notes').value.trim()
 const {data,error:err}=await db.rpc('registrar_atendimento_tauron',{p:dto});
 if(err)throw Error('Registro recusado pelo Supabase: '+err.message);
 const box=el('service-result-data');box.replaceChildren();const add=(k,v)=>{const row=node('div','','review-row');row.append(node('span',k,'muted'),node('strong',v));box.append(row);};
-add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',formatDateBr(data.data_aplicacao));add('Garantia até',formatDateBr(data.garantia_ate));section('service-result');await fetchResultCertificate(data.servico_id);
+add('Número do certificado',data.numero_certificado);add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',isCourtesy(intake.package)?'Cortesia — '+selectedPackage()[1]:intake.package);add('Valor',money(data.valor_cobrado));add('Insumos',data.custo_insumos==null?'Pendente':money(data.custo_insumos));add('Data da aplicação',formatDateBr(data.data_aplicacao));add('Garantia até',formatDateBr(data.garantia_ate));section('service-result');await fetchResultCertificate(data.servico_id);
 }catch(e){intakeError(e.message);}finally{intake.saving=false;el('service-save').disabled=false;}}
 el('new-service').addEventListener('click',intakeStart);
 el('service-home').addEventListener('click',()=>{
@@ -667,7 +693,7 @@ for(const [id,scope] of [
 
 /* V0.7.19 — Painel gerencial. Agregados de receita e volume, SEM custos nem dados pessoais. */
 const dashboardMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const dashboardPackageNames={'TG01':'Frente','TG02':'Frente + traseira','TG03':'Frente + câmeras','TG04':'Completo'};
+const dashboardPackageNames={'TG01':'Frente','TG02':'Frente + traseira','TG03':'Frente + câmeras','TG04':'Completo','CT01':'Cortesia — Frente','CT02':'Cortesia — Frente + traseira','CT03':'Cortesia — Frente + câmeras','CT04':'Cortesia — Completo'};
 const dashboardState={year:null,month:null,data:null,busy:false,request:0};
 function dashboardToday(){
  const parts=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Cuiaba'}).split('-').map(Number);
