@@ -26,6 +26,7 @@ const surfaces=['comp_frente','comp_traseira','comp_cameras'];
 const packages=[['TG01','Frente',['comp_frente']],['TG02','Frente + traseira',['comp_frente','comp_traseira']],['TG03','Frente + câmeras',['comp_frente','comp_cameras']],['TG04','Completo',['comp_frente','comp_traseira','comp_cameras']]];
 const courtesyPackages=[['CT01','Frente',['comp_frente']],['CT02','Frente + traseira',['comp_frente','comp_traseira']],['CT03','Frente + câmeras',['comp_frente','comp_cameras']],['CT04','Completo',['comp_frente','comp_traseira','comp_cameras']]];
 const isCourtesy=code=>courtesyPackages.some(p=>p[0]===code);
+const servicePackageLabel=code=>{const p=courtesyPackages.find(x=>x[0]===code);return p?'Cortesia — '+p[1]:code;};
 const fields=['fabricante','modelo','categoria','status',...surfaces,'TG01','TG02','TG03','TG04','area_frente','area_traseira','area_cameras','valor_mercado','fvc','observacoes','fonte'];
 const importKeys=['FABRICANTE','MODELO','CATEGORIA','AREA_FRENTE','AREA_TRASEIRA','AREA_CAMERAS','COMP_FRENTE','COMP_TRASEIRA','COMP_CAMERAS','VALOR_MERCADO','FVC','TG01','TG02','TG03','TG04','STATUS','PRECIFICACAO','OBSERVACOES','FONTES'];
 const state={models:[],brand:'Todas',query:'',selected:null,admin:false,editing:null,importTarget:null,pending:null,back:'editor',loading:false};
@@ -320,7 +321,7 @@ async function loadServiceHistory(){
   for(const item of serviceHistoryState.entries){
     const card=hNode('div','','history-service-card');
     const top=hNode('div','','history-line');top.append(hNode('strong',item.certificado_numero||'Sem número'),hNode('span',item.situacao==='CANCELADO'?'Cancelado':'Ativo',item.situacao==='CANCELADO'?'cancelled-label':'active-label'));card.append(top);
-    card.append(hNode('p',item.fabricante+' '+item.modelo+' · '+item.pacote,'gold'));
+    card.append(hNode('p',item.fabricante+' '+item.modelo+' · '+servicePackageLabel(item.pacote),'gold'));
     card.append(hNode('p',item.cliente_nome+' · '+formatDateBr(item.data_aplicacao),'muted'));
     card.append(hNode('p','Valor: '+money(item.valor_cobrado),'muted'));
     if(item.situacao==='CANCELADO'){
@@ -494,7 +495,7 @@ function renderCertificates(){
 function selectCertificate(row){
  certState.selected=row;certificateAlert('certificate-feedback','');
  el('certificate-selected-title').textContent=row.numero+' — PDF de garantia';
- el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+row.pacote+' · Emitido em '+String(row.emitido_em).slice(0,10);
+ el('certificate-selected-desc').textContent=row.cliente_nome+' · '+row.fabricante+' '+row.modelo+' · '+servicePackageLabel(row.pacote)+' · Emitido em '+String(row.emitido_em).slice(0,10);
  show('certificate-actions',true);el('certificate-actions').scrollIntoView({block:'nearest',behavior:'smooth'});
  prepareShareForScreen('selected',row);
 }
@@ -1126,7 +1127,7 @@ function postSaleRender(){
  for(const item of items){
   const card=node('div','','history-service-card post-sale-card');
   card.append(node('h3',item.cliente_nome,'post-sale-client-name'));
-  card.append(node('p',(item.fabricante||'')+' '+(item.modelo||'')+' · '+(item.pacote||''),'gold'));
+  card.append(node('p',(item.fabricante||'')+' '+(item.modelo||'')+' · '+servicePackageLabel(item.pacote||''),'gold'));
   card.append(node('p','Certificado: '+(item.numero_certificado||'Não informado'),'muted'));
    card.append(node('p','Data da aplicação: '+postSaleFormatDate(item.data_aplicacao),'muted'));
    card.append(node('p','Vencimento da garantia: '+postSaleFormatDate(item.garantia_ate),'muted'));
