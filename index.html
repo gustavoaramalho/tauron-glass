@@ -14,7 +14,7 @@
 <p id="login-error" class="message error hidden" role="alert"></p><p class="note">Dados de clientes e senhas não ficam no repositório GitHub.</p>
 </section>
 <section id="workspace" class="hidden">
-<div class="header-line"><div><p class="eyebrow">HOMOLOGAÇÃO · V0.7.34</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
+<div class="header-line"><div><p class="eyebrow">PRODUÇÃO · V1.0.0</p><h1>Gestão Tauron Glass</h1></div><button id="refresh" type="button" class="outline">Atualizar</button></div>
 <div id="data-error" class="message error hidden" role="alert"></div>
 <section id="home" class="panel">
 <h2>Menu principal</h2>
@@ -65,7 +65,7 @@
 <section id="import-panel" class="panel hidden"><button id="import-back" type="button" class="outline">← Voltar</button><h2 id="import-title">Importar precificação</h2><p class="muted">Cole exatamente um bloco TAURON_IMPORT_V1 do Precificador Tauron Glass. A importação não salva sem sua confirmação. A V04 exige data e critério de pesquisa em OBSERVACOES; avaliações individuais autorizadas podem utilizar média de duas ofertas ou valor definido, com justificativa registrada.</p>
 <textarea id="import-text" rows="15" spellcheck="false" placeholder="TAURON_IMPORT_V1&#10;FABRICANTE=...&#10;...&#10;FIM_TAURON_IMPORT"></textarea>
 <p id="import-error" class="message error hidden" role="alert"></p><button id="validate-import" class="gold-button" type="button">Validar e conferir</button></section>
-<section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo esta gravação em homologação.</label>
+<section id="review-panel" class="panel hidden"><button id="review-back" class="outline" type="button">← Corrigir informações</button><h2>Confirmação da alteração</h2><p class="eyebrow">CONFERÊNCIA OBRIGATÓRIA</p><div id="review-data"></div><label class="confirm"><input id="confirm-save" type="checkbox"> Conferi as informações e autorizo este cadastro no sistema comercial.</label>
 <p id="save-error" class="message error hidden" role="alert"></p><button id="save-model" class="gold-button" type="button" disabled>Confirmar e salvar no Supabase</button></section>
 <section id="history-panel" class="panel hidden"><button id="history-back" class="outline" type="button">← Voltar</button><h2>Histórico de alterações</h2><div id="history-list"></div></section>
 
@@ -124,7 +124,7 @@
 <section id="clients-panel" class="panel hidden">
 <button id="clients-home" class="outline" type="button">← Menu Principal</button>
 <h2>Clientes</h2>
-<p class="muted">Localize clientes já cadastrados para consultar seus atendimentos ou atualizar nome, telefone e e-mail. Somente homologação.</p>
+<p class="muted">Localize clientes já cadastrados para consultar seus atendimentos ou atualizar nome, telefone e e-mail. Acesso restrito ao operador autorizado.</p>
 <label>Pesquisar cliente
 <input id="clients-search" type="search" placeholder="Nome, telefone ou e-mail" autocomplete="off" maxlength="120">
 </label>
@@ -177,7 +177,7 @@
 <section id="management-dashboard" class="panel hidden">
 <button id="dashboard-home" class="outline" type="button">← Menu Principal</button>
 <h2>Painel Gerencial</h2>
-<p class="muted">Indicadores por data de aplicação, somente de atendimentos ativos da homologação. Sem custos.</p>
+<p class="muted">Indicadores por data de aplicação, somente de atendimentos ativos em produção. Sem custos.</p>
 <div class="dashboard-controls">
 <label>Ano<select id="dashboard-year" aria-label="Ano do painel"></select></label>
 <label>Mês<select id="dashboard-month" aria-label="Mês em destaque"></select></label>
@@ -237,13 +237,13 @@
 <div id="service-history-list" class="history-services"></div>
 <div id="cancel-box" class="details hidden">
 <h3>Cancelar atendimento</h3><p id="cancel-target"></p>
-<label>Motivo do cancelamento (mínimo de 5 caracteres em homologação)<textarea id="cancel-reason" rows="3" minlength="5" maxlength="500" required placeholder="Ex.: teste ou registro fictício" aria-describedby="cancel-inline-error"></textarea></label>
+<label>Motivo do cancelamento (mínimo de 10 caracteres)<textarea id="cancel-reason" rows="3" minlength="10" maxlength="500" required placeholder="Descreva o motivo do cancelamento" aria-describedby="cancel-inline-error"></textarea></label>
 <div id="cancel-inline-error" class="message error hidden" role="alert" aria-live="assertive"></div>
 <p class="muted">O certificado fictício será excluído do banco. O atendimento continuará marcado como cancelado, e o número usado não será reutilizado.</p>
 <label class="confirm"><input id="cancel-confirm" type="checkbox"> Confirmo que este atendimento deve ser cancelado e retirado dos indicadores.</label>
 <div class="admin-actions"><button id="cancel-abort" class="outline" type="button">Voltar</button><button id="cancel-submit" class="danger-btn" type="button">Confirmar cancelamento</button></div>
 </div>
-<div id="cleanup-box" class="details hidden">
+<div id="cleanup-box" class="details hidden" hidden>
 <h3>Limpeza definitiva de homologação</h3>
 <p id="cleanup-target"></p>
 <p class="message warning">Esta ação é irreversível. Apaga o atendimento cancelado, seu pós-venda e, se não forem usados por outros registros, o aparelho do cliente e o próprio cliente. O número do certificado permanece reservado, sem nome, telefone ou valores.</p>
@@ -254,13 +254,13 @@
 </div>
 </section>
 <section id="service" class="panel hidden">
-<div class="service-header"><button id="service-home" class="outline" type="button">← Menu Principal</button><p class="eyebrow">ATENDIMENTO DE HOMOLOGAÇÃO</p><h2>Novo atendimento</h2><p class="muted">O certificado só será registrado após a confirmação final do serviço. Utilize dados fictícios nos testes.</p></div>
+<div class="service-header"><button id="service-home" class="outline" type="button">← Menu Principal</button><p class="eyebrow">ATENDIMENTO COMERCIAL</p><h2>Novo atendimento</h2><p class="muted">O certificado será emitido após a confirmação final do serviço. Confira cuidadosamente os dados reais do cliente.</p></div>
 <div id="service-steps" class="stepper"></div>
 <div id="service-error" class="message error hidden" role="alert"></div>
 <section id="service-step-1" class="service-step"><h3>1. Escolher aparelho</h3><label>Pesquisar fabricante ou modelo<input id="service-search" type="search" placeholder="Ex.: iPhone 17" autocomplete="off"></label><div id="service-brand-filters" class="filters" role="group" aria-label="Filtrar aparelhos por fabricante"></div><p id="service-model-count" class="muted" role="status" aria-live="polite"></p><div id="service-models" class="service-models"></div></section>
 <section id="service-step-2" class="service-step hidden"><h3>2. Escolher pacote</h3><p id="service-model-selected" class="muted"></p><div id="service-packages" class="service-packages"></div></section>
 <section id="service-step-3" class="service-step hidden"><h3>3. Negociação e compatibilidade</h3><p id="service-package-selected" class="muted"></p><label id="service-courtesy-scope" class="hidden">Cobertura da cortesia<select id="service-courtesy-select"></select></label><div class="form-grid"><label>Preço de tabela (R$)<input id="service-table-price" disabled></label><label>Valor final negociado (R$)<input id="service-final-price" inputmode="decimal"></label><label>Desconto (R$)<input id="service-discount-amount" inputmode="decimal"></label><label>Desconto (%)<input id="service-discount-pct" inputmode="decimal"></label></div>
-<div id="service-compat-warning" class="hidden"><p class="message warning">A compatibilidade de uma ou mais superfícies está PENDENTE, especialmente a traseira. Este pacote pode ser selecionado em homologação, mas não está tecnicamente validado. Confira o material e a variante do aparelho; se optar por executar, a confirmação expressa na etapa 5 registrará a decisão. Materiais comprovadamente incompatíveis continuam bloqueados.</p></div>
+<div id="service-compat-warning" class="hidden"><p class="message warning">A compatibilidade de uma ou mais superfícies está PENDENTE, especialmente a traseira. Este pacote pode ser selecionado mediante confirmação técnica, mas ainda não está validado no catálogo. Confira o material e a variante do aparelho; se optar por executar, a confirmação expressa na etapa 5 registrará a decisão. Materiais comprovadamente incompatíveis continuam bloqueados.</p></div>
 <p id="service-cost-estimate" class="muted"></p></section>
 <section id="service-step-4" class="service-step hidden"><h3>4. Cliente e identificação</h3><form id="service-client-form" onsubmit="return false;">
 <div class="form-grid"><label>Nome completo<input id="service-customer" autocomplete="off" maxlength="180" required></label><label>Telefone<input id="service-phone" type="tel" placeholder="(66) 90000-0000" maxlength="24" required></label>
@@ -274,8 +274,8 @@
 <input id="service-consent-origin" type="hidden" value="outro">
 </form></section>
 <section id="service-step-5" class="service-step hidden"><h3>5. Conferência e conclusão</h3><label>Data de aplicação<input id="service-date" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off" required><small>Permitido cadastrar serviços realizados nos últimos 6 meses. A data deve ser a data real da aplicação.</small></label><label>Observações do atendimento<textarea id="service-notes" rows="2" maxlength="500"></textarea></label><div id="service-review" class="service-review"></div>
-<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e o valor negociado (inclusive eventual desconto), conferi a compatibilidade técnica das superfícies aplicadas e autorizo registrar o atendimento e gerar o certificado de homologação.</label>
-<p class="muted">Após salvar, o número do certificado será reservado definitivamente em homologação e o PDF oficial será emitido e armazenado para download ou compartilhamento.</p></section>
+<label class="confirm"><input id="service-final-confirm" type="checkbox"> Confirmo que o serviço foi executado satisfatoriamente, revisei os dados e o valor negociado (inclusive eventual desconto), conferi a compatibilidade técnica das superfícies aplicadas e autorizo registrar o atendimento e gerar o certificado de garantia.</label>
+<p class="muted">Após salvar, o número do certificado será reservado definitivamente e o PDF oficial será emitido e armazenado para download ou compartilhamento.</p></section>
 <div class="service-navigation"><button id="service-prev" class="outline hidden" type="button">← Voltar</button><button id="service-next" class="gold-button" type="button">Continuar</button><button id="service-save" class="gold-button hidden" type="button">Confirmar atendimento executado</button></div>
 </section>
 <section id="certificates-panel" class="panel hidden">
@@ -298,10 +298,10 @@
 <div id="certificate-feedback" class="message hidden" role="status"></div>
 </div>
 </section>
-<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">HOMOLOGAÇÃO · SEM VALIDADE COMERCIAL</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
+<section id="service-result" class="panel hidden"><h2>Atendimento registrado</h2><p class="eyebrow">ATENDIMENTO COMERCIAL · CERTIFICADO DE GARANTIA</p><div id="service-result-data"></div><p class="muted">Certificado já registrado no Supabase. Você pode baixar ou compartilhar o PDF sem consumir outro número.</p><div class="certificate-actions-grid"><button id="result-download" class="gold-button" type="button">Baixar PDF</button><button id="result-share" class="outline" type="button" disabled>Compartilhar</button></div><p class="muted">O botão Compartilhar abre diretamente as opções disponíveis no dispositivo, com o PDF já anexado. Não é necessário fazer download manual.</p><div id="result-certificate-feedback" class="message hidden" role="status"></div><button id="service-result-home" class="gold-button" type="button">Voltar ao menu principal</button></section>
 
 </section></main>
-<footer>TAURON GLASS · V0.7.34 · HOMOLOGAÇÃO · Alterações confirmadas pelo operador</footer>
+<footer>TAURON GLASS · V1.0.0 · PRODUÇÃO · Alterações confirmadas pelo operador</footer>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="./app.js?v=49"></script>
+<script type="module" src="./app.js?v=50"></script>
 </body></html>
