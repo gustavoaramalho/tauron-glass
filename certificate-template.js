@@ -19,7 +19,7 @@ export const officialTemplateHashes=new Set([
  '8e155ff8763feed149f9e7ba4fc61f9459ca678625516283c13b40039ce7ca97', // documento oficial original
  '761b4a257de5719e74ce8a4dc8260046b1662ce9ec28714b84966586221ab29f'  // copia otimizada de fallback
 ]);
-export const certificateFilename=row=>'Tauron_Glass_'+clean(row.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'_HOMOLOGACAO.pdf';
+export const certificateFilename=row=>'Tauron_Glass_'+clean(row.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'.pdf';
 export async function verifyOfficialTemplate(bytes){
  const PDF=window.PDFLib;if(!PDF)throw Error('Biblioteca do modelo PDF não carregou. Atualize a página.');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -56,7 +56,7 @@ export async function populateOfficialPdf(templateBytes,row){
  overwrite(56,574,232,21,formattedDate(d.data_aplicacao||row.data_aplicacao));
  overwrite(56,620,232,21,formattedDate(d.garantia_ate||row.garantia_ate));
  overwrite(301,620,220,21,surfaceNames[d.pacote||row.pacote]?.[1]||d.pacote);
- overwrite(175,672,245,28,d.tecnico||row.tecnico||'Homologação',italic,18,color,true);
+ overwrite(175,672,245,28,d.tecnico||row.tecnico||'Gustavo Ramalho',italic,18,color,true);
  // A segunda página mantém todos os termos e a mesma numeração da primeira.
  term.drawRectangle({x:469,y:term.getHeight()-48,width:92,height:19,color:paper});
  const label='Nº '+row.numero;
