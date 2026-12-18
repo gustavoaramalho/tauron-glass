@@ -7,7 +7,11 @@ const surfaceNames={
  TG01:['Tela','Blindagem frontal'],
  TG02:['Tela e traseira','Blindagem frontal e traseira'],
  TG03:['Tela e lentes das câmeras','Blindagem frontal e câmeras'],
- TG04:['Tela, traseira e lentes das câmeras','Blindagem completa']
+ TG04:['Tela, traseira e lentes das câmeras','Blindagem completa'],
+ CT01:['Tela','Cortesia — Blindagem frontal'],
+ CT02:['Tela e traseira','Cortesia — Frente e traseira'],
+ CT03:['Tela e lentes das câmeras','Cortesia — Frente e câmeras'],
+ CT04:['Tela, traseira e lentes das câmeras','Cortesia — Blindagem completa']
 };
 const clean=s=>String(s??'').trim();
 const formattedDate=raw=>{const s=clean(raw).slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+'/'+s.slice(5,7)+'/'+s.slice(0,4):s||'Não informada';};
