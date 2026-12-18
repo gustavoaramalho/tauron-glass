@@ -2,7 +2,7 @@
   "name": "Tauron Glass — Gestão",
   "short_name": "Tauron Glass",
   "description": "Aplicativo gerencial Tauron Glass",
-  "start_url": "./",
+  "start_url": "./?v=100",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111111",
