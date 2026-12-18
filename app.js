@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 import { certificateLogo } from './certificate-logo.js';
-import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=03';
+import { populateOfficialPdf, verifyOfficialTemplate, certificateFilename } from './certificate-template.js?v=04';
 const db=createClient('https://tnusmsfjgkgjwxwqiyyh.supabase.co','sb_publishable_id7KlFjGiUg3ihRmuwN3JQ_7A9Oy7PY',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const el=id=>document.getElementById(id);
 el('brand-logo').src=certificateLogo;
@@ -257,7 +257,7 @@ add('Aparelho',intake.model.fabricante+' '+intake.model.modelo);add('Pacote',isC
 add('Compatibilidade técnica',selectedPackage()[2].some(k=>intake.model[k]===null)?'Pendente no catálogo — confirmar tecnicamente ao concluir':'Compatível conforme cadastro');
 add('Insumos',intake.cost===null?'Pendente':money(intake.cost));
 add('Cliente',el('service-customer').value.trim());add('Telefone',el('service-phone').value.trim());add('E-mail',el('service-email').value.trim()||'Não informado');add('Identificador',el('service-id-type').value?(el('service-id-type').value+': '+el('service-id-value').value.trim()):'Não informado');
-add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data da aplicação',el('service-date').value.trim());add('Responsável técnico','Homologação');}
+add('Cor',el('service-color').value.trim()||'Não informada');add('Características',el('service-characteristics').value.trim()||'Não informadas');add('Pós-venda',consent?'Autorizado':'Não autorizado');add('Data da aplicação',el('service-date').value.trim());add('Responsável técnico','Gustavo Ramalho');}
 function intakeStep(n){intake.step=n;clearIntakeError();section('service');for(let i=1;i<=5;i++)show('service-step-'+i,i===n);
 const steps=el('service-steps');steps.replaceChildren();const labels=['Aparelho','Pacote','Preço','Cliente','Conclusão'];for(let i=1;i<=5;i++){const pill=node('span',i+' '+labels[i-1],i===n?'current':i<n?'done':'');steps.append(pill);}
 show('service-prev',n>1);show('service-next',n!==5&&n!==1&&n!==2);show('service-save',n===5);if(n===2)intakePackages();if(n===3)intakeNegotiation();if(n===5)intakeReview();}
