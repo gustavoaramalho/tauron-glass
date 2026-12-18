@@ -19,7 +19,7 @@ export const officialTemplateHashes=new Set([
  '8e155ff8763feed149f9e7ba4fc61f9459ca678625516283c13b40039ce7ca97', // documento oficial original
  '761b4a257de5719e74ce8a4dc8260046b1662ce9ec28714b84966586221ab29f'  // copia otimizada de fallback
 ]);
-export const certificateFilename=row=>'Tauron_Glass_'+clean(row.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'.pdf';
+export const certificateFilename=row=>'Certificado_Tauron_Glass_'+clean(row.numero).replace(/[^A-Za-z0-9_-]/g,'_')+'.pdf';
 export async function verifyOfficialTemplate(bytes){
  const PDF=window.PDFLib;if(!PDF)throw Error('Biblioteca do modelo PDF não carregou. Atualize a página.');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
