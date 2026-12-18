@@ -57,6 +57,10 @@ export async function populateOfficialPdf(templateBytes,row){
  overwrite(56,620,232,21,formattedDate(d.garantia_ate||row.garantia_ate));
  overwrite(301,620,220,21,surfaceNames[d.pacote||row.pacote]?.[1]||d.pacote);
  overwrite(175,672,245,28,d.tecnico||row.tecnico||'Gustavo Ramalho',italic,18,color,true);
+ // A arte-base contém uma legenda exclusivamente ilustrativa próxima ao rodapé
+ // da primeira página. Cobrir apenas essa linha, preservando os termos e campos.
+ // Posição conferida no content stream do PDF oficial (y≈112 pt).
+ page.drawRectangle({x:195,y:106,width:335,height:19,color:paper});
  // A segunda página mantém todos os termos e a mesma numeração da primeira.
  term.drawRectangle({x:469,y:term.getHeight()-48,width:92,height:19,color:paper});
  const label='Nº '+row.numero;
