@@ -63,7 +63,7 @@ for(const name of ['area_frente','area_traseira','area_cameras'])d[name]=numberI
 for(const name of ['valor_mercado','fvc'])d[name]=numberInput(v(name),name,2);
 for(const name of ['TG01','TG02','TG03','TG04']){const n=numberInput(v(name),name,2);if(n!==null)d.precos[name]=n;}
 return d;}
-const minimumPackagePrice=d=>d.categoria==='Relógio'&&d.fabricante.trim().toLowerCase()==='apple'&&['watch ultra 3','apple watch ultra 3'].includes(d.modelo.trim().toLowerCase())?120:150;
+const minimumPackagePrice=()=>100;
 function validateData(d,target=null,origin='manual'){if(d.fabricante.length<2||d.modelo.length<2)throw Error('Informe fabricante e modelo.');if(!['Smartphone','Tablet','Relógio','Controle de drone'].includes(d.categoria))throw Error('Categoria inválida.');if(!['Validado','Provisório','Pendente'].includes(d.status))throw Error('Status inválido.');if(d.comp_frente===false)throw Error('Todos os pacotes exigem frente: modelo sem pacote aplicável.');for(const p of packages){const n=d.precos[p[0]];const blocked=p[2].some(s=>d[s]===false);if(!blocked&&n==null)throw Error('Informe o preço de '+p[0]+' ou marque a superfície incompatível.');if(n!=null&&(n<minimumPackagePrice(d)||n>450))throw Error('Preço fora do intervalo permitido em '+p[0]+' (R$ '+minimumPackagePrice(d)+' a R$ 450).');}
 if(d.status==='Validado'&&surfaces.some(s=>d[s]===null))throw Error('Modelo validado não pode ter compatibilidade pendente.');if(d.fvc!==null&&![.4,.5,.6,.7,.8,.9,1,1.2,1.4].includes(d.fvc))throw Error('FVC fora das faixas aprovadas.');
 if(state.models.some(m=>norm(m.fabricante)===norm(d.fabricante)&&norm(m.modelo)===norm(d.modelo)&&m.id!==(target?.id??null)))throw Error('Este aparelho já está cadastrado. Use a opção Editar.');
